@@ -115,12 +115,12 @@ export async function POST(request: NextRequest) {
             const friendName = typeof friendData === 'string' ? friendData : (friendData.name || friendData.toString());
             
             console.log(`Looking for friend: "${friendName}"`);
-            console.log('Available friends:', friends.map((f: any) => f.name));
+            console.log('Available friends:', friendsArray.map((f: any) => f.name));
             
             // Normalize whitespace for comparison
             const normalizedSearchName = friendName.toLowerCase().replace(/\s+/g, ' ').trim();
             
-            const friend = friends.find((f: any) => {
+            const friend = friendsArray.find((f: any) => {
               const normalizedFriendName = f.name.toLowerCase().replace(/\s+/g, ' ').trim();
               return normalizedFriendName === normalizedSearchName ||
                      normalizedFriendName.includes(normalizedSearchName) ||
@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
           if (unmatchedNames.length > 0) {
             const suggestions = [];
             for (const unmatchedName of unmatchedNames) {
-              const similarFriends = friends.filter((f: any) => 
+              const similarFriends = friendsArray.filter((f: any) => 
                 f.name.toLowerCase().includes(unmatchedName.toLowerCase().substring(0, 3)) ||
                 unmatchedName.toLowerCase().includes(f.name.toLowerCase().substring(0, 3))
               ).slice(0, 3);
@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
               message: `I couldn't find these friends: ${unmatchedNames.join(', ')}. Please check the spelling or add them as friends first.`,
               unmatchedNames,
               suggestions,
-              availableFriends: friends.map((f: any) => ({ id: f.id, name: f.name, email: f.email }))
+              availableFriends: friendsArray.map((f: any) => ({ id: f.id, name: f.name, email: f.email }))
             });
           }
           
@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
         if (Array.isArray(result.data)) {
           friendsToCheck = result.data;
         } else if (result.data?.friends) {
-          friendsToCheck = result.data.friends.map((name: string) => ({ friend: name, query_type: result.data.query_type || 'owes' }));
+          friendsToCheck = result.data.friendsArray.map((name: string) => ({ friend: name, query_type: result.data.query_type || 'owes' }));
         } else if (result.data?.friend) {
           friendsToCheck = [{ friend: result.data.friend, query_type: result.data.query_type || 'owes' }];
         }
