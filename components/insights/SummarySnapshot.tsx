@@ -130,48 +130,79 @@ export default function SummarySnapshot({ data, isLoading }: SummarySnapshotProp
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Total Spent This Month */}
-        <StatCard
-          title="This Month"
-          value={data ? formatCurrency(data.totalSpentThisMonth) : "₹0"}
-          subtitle="Total spent"
-          icon={DollarSign}
-          color="bg-gradient-to-br from-purple-500 to-indigo-600"
-          isLoading={isLoading}
-        />
+      import { motion } from "framer-motion";
 
-        {/* Most Active Category */}
-        <StatCard
-          title="Top Category"
-          value={data?.mostActiveCategory.name || "No data"}
-          subtitle={data ? `${data.mostActiveCategory.percentage}% of expenses` : ""}
-          icon={Crown}
-          color="bg-gradient-to-br from-pink-500 to-rose-600"
-          isLoading={isLoading}
-        />
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+  {/* Total Spent This Month */}
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.3 }}
+    whileHover={{ scale: 1.05 }}
+  >
+    <StatCard
+      title="This Month"
+      value={data ? formatCurrency(data.totalSpentThisMonth) : "₹0"}
+      subtitle="Total spent"
+      icon={DollarSign}
+      color="bg-gradient-to-br from-purple-500 to-indigo-600"
+      isLoading={isLoading}
+    />
+  </motion.div>
 
-        {/* Net Balance */}
-        <StatCard
-          title="Net Balance"
-          value={balanceInfo?.value || "₹0"}
-          subtitle={balanceInfo?.subtitle || ""}
-          icon={Scale}
-          color={balanceInfo?.color || "bg-gradient-to-br from-blue-500 to-cyan-600"}
-          trend={balanceInfo?.trend}
-          isLoading={isLoading}
-        />
+  {/* Most Active Category */}
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.3, delay: 0.1 }}
+    whileHover={{ scale: 1.05 }}
+  >
+    <StatCard
+      title="Top Category"
+      value={data?.mostActiveCategory.name || "No data"}
+      subtitle={data ? `${data.mostActiveCategory.percentage}% of expenses` : ""}
+      icon={Crown}
+      color="bg-gradient-to-br from-pink-500 to-rose-600"
+      isLoading={isLoading}
+    />
+  </motion.div>
 
-        {/* Top Friend */}
-        <StatCard
-          title="Top Expense Buddy"
-          value={data?.topFriend.name || "No shared expenses"}
-          subtitle={data ? formatCurrency(data.topFriend.amount) : ""}
-          icon={Users}
-          color="bg-gradient-to-br from-teal-500 to-cyan-600"
-          isLoading={isLoading}
-        />
-      </div>
+  {/* Net Balance */}
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.3, delay: 0.2 }}
+    whileHover={{ scale: 1.05 }}
+  >
+    <StatCard
+      title="Net Balance"
+      value={balanceInfo?.value || "₹0"}
+      subtitle={balanceInfo?.subtitle || ""}
+      icon={Scale}
+      color={balanceInfo?.color || "bg-gradient-to-br from-blue-500 to-cyan-600"}
+      trend={balanceInfo?.trend}
+      isLoading={isLoading}
+    />
+  </motion.div>
+
+  {/* Top Friend */}
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.3, delay: 0.3 }}
+    whileHover={{ scale: 1.05 }}
+  >
+    <StatCard
+      title="Top Expense Buddy"
+      value={data?.topFriend.name || "No shared expenses"}
+      subtitle={data ? formatCurrency(data.topFriend.amount) : ""}
+      icon={Users}
+      color="bg-gradient-to-br from-teal-500 to-cyan-600"
+      isLoading={isLoading}
+    />
+  </motion.div>
+</div>
+
     </div>
   );
 }

@@ -199,9 +199,17 @@ export default function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl text-red-900 md:text-4xl font-bold mb-2">
-            Welcome back{currentUser?.name ? `, ${currentUser.name}` : ''}!
-          </h1>
+<h1 className="text-3xl md:text-4xl font-bold mb-2 bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 bg-clip-text text-transparent">
+  Welcome back
+  {currentUser?.name && (
+    <span className="ml-2 text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 bg-clip-text text-transparent">
+      , {currentUser.name}!
+    </span>
+  )}
+</h1>
+
+
+
           <p className="text-slate-600">Here's your expense overview</p>
         </motion.div>
 
