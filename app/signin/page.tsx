@@ -49,6 +49,8 @@ export default function SignInPage() {
 
         // Redirect to dashboard
         router.push("/dashboard");
+        console.log("123");
+        
       } else {
         setError(data.error || "Sign in failed");
       }
