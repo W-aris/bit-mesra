@@ -139,7 +139,7 @@ export default function ChatPage() {
       setMessages([
         {
           id: "1",
-          type: "bot",
+          type: "bot" as "bot",
           content: `Hi ${parsedUser.name}! 👋 I'm your AI expense splitting assistant. 
 
 💬 **How to use me:**
@@ -618,7 +618,18 @@ Try it now! What expense would you like to split?`,
       ...(data && { data }),
       ...(metadata && { metadata }),
     };
-    setMessages((prev) => [...prev, botMessage]);
+    setMessages((prev) => {
+      const updated = [...prev, botMessage];
+      // Save updated history to backend (including bot messages)
+      if (chatId && user) {
+        fetch("/api/chat/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: user.id, history: updated, chatId, title: updated[0]?.content.slice(0, 40) }),
+        });
+      }
+      return updated;
+    });
 
     // Speak the message if not muted
     if (!isMuted) {
@@ -626,6 +637,13 @@ Try it now! What expense would you like to split?`,
     }
 
     return botMessage;
+  };
+
+  // Check if it's the first message from the bot
+  const isFirstBotMessage = (messages: ChatMessage[]) => {
+    if (messages.length === 0) return true;
+    const lastMessage = messages[messages.length - 1];
+    return lastMessage.type === "user" && lastMessage.content.startsWith("Hi ");
   };
 
   // Handle form submission
@@ -640,7 +658,18 @@ Try it now! What expense would you like to split?`,
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => {
+      const updated = [...prev, userMessage];
+      // Save updated history to backend
+      if (chatId) {
+        fetch("/api/chat/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: user.id, history: updated, chatId, title: updated[0]?.content.slice(0, 40) }),
+        });
+      }
+      return updated;
+    });
     setInputValue("");
     setIsTyping(true);
     setShowSuggestions(false);
@@ -944,21 +973,50 @@ Try it now! What expense would you like to split?`,
     setPendingConfirmation(null);
   };
 
-  // Load chat list on user set
+  // Load chat list and set initial chatId only after chat list is loaded
   useEffect(() => {
     if (!user) return;
+    let didSetInitial = false;
     const loadChatList = async () => {
       try {
-        const res = await fetch(
-          `/api/chat/history?userId=${user.id}&list=true`
-        );
+        const res = await fetch(`/api/chat/history?userId=${user.id}&list=true`);
         if (res.ok) {
           const data = await res.json();
           setChatList(data.chats || []);
+          // Only set initial chatId after chat list is loaded
+          if (!didSetInitial) {
+            if (data.chats && data.chats.length > 0) {
+              setChatId(data.chats[0].id);
+            } else {
+              // Create a new chat and save it to Redis immediately
+              const newId = uuidv4();
+              setChatId(newId);
+              const welcomeMsg = {
+                id: "1",
+                type: "bot" as "bot",
+                content: `Hi ${user.name}! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
+                timestamp: new Date(),
+              };
+              setMessages([welcomeMsg]);
+              await fetch("/api/chat/history", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: user.id, history: [welcomeMsg], chatId: newId, title: welcomeMsg.content.slice(0, 40) }),
+              });
+              // Refresh chat list after creating new chat
+              const res2 = await fetch(`/api/chat/history?userId=${user.id}&list=true`);
+              if (res2.ok) {
+                const data2 = await res2.json();
+                setChatList(data2.chats || []);
+              }
+            }
+            didSetInitial = true;
+          }
         }
       } catch {}
     };
     loadChatList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   // Load chat history for selected chatId
@@ -967,9 +1025,7 @@ Try it now! What expense would you like to split?`,
     if (!chatId) return;
     const loadChat = async () => {
       try {
-        const res = await fetch(
-          `/api/chat/history?userId=${user.id}&chatId=${chatId}`
-        );
+        const res = await fetch(`/api/chat/history?userId=${user.id}&chatId=${chatId}`);
         if (res.ok) {
           const data = await res.json();
           setMessages(
@@ -990,48 +1046,58 @@ Try it now! What expense would you like to split?`,
     loadChat();
   }, [user, chatId]);
 
-  // On first load, auto-select most recent chat or start new
-  useEffect(() => {
+  // When switching to a chat, always load its messages from backend
+  const handleSelectChat = async (id: string) => {
     if (!user) return;
-    if (chatList.length > 0 && !chatId) {
-      setChatId(chatList[0].id);
-    } else if (chatList.length === 0 && !chatId) {
-      handleNewChat();
+    setChatId(id);
+    const res = await fetch(`/api/chat/history?userId=${user.id}&chatId=${id}`);
+    if (res.ok) {
+      const data = await res.json();
+      setMessages(
+        Array.isArray(data.history) && data.history.length > 0
+          ? data.history
+          : [
+              {
+                id: "1",
+                type: "bot",
+                content: `Hi ${user.name}! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
+                timestamp: new Date(),
+              },
+            ]
+      );
     }
-  }, [chatList, user]);
-
-  // Save chat history when messages change
-  useEffect(() => {
-    if (!user || !chatId || messages.length === 0) return;
-    const saveChat = async () => {
-      await fetch("/api/chat/history", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user.id,
-          history: messages,
-          chatId,
-          title: messages[0]?.content?.slice(0, 40),
-        }),
-      });
-    };
-    saveChat();
-  }, [user, chatId, messages]);
+    // Refresh chat list in case it changed
+    const res2 = await fetch(`/api/chat/history?userId=${user.id}&list=true`);
+    if (res2.ok) {
+      const data2 = await res2.json();
+      setChatList(data2.chats || []);
+    }
+  };
 
   // Start a new chat
-  const handleNewChat = () => {
+  const handleNewChat = async () => {
+    if (!user) return;
     const newId = uuidv4();
     setChatId(newId);
-    setMessages([
-      {
-        id: "1",
-        type: "bot",
-        content: `Hi ${
-          user?.name || ""
-        }! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
-        timestamp: new Date(),
-      },
-    ]);
+    const welcomeMsg = {
+      id: "1",
+      type: "bot" as "bot",
+      content: `Hi ${user.name}! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
+      timestamp: new Date(),
+    };
+    setMessages([welcomeMsg]);
+    // Save new chat to Redis
+    await fetch("/api/chat/history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: user.id, history: [welcomeMsg], chatId: newId, title: welcomeMsg.content.slice(0, 40) }),
+    });
+    // Refresh chat list
+    const res = await fetch(`/api/chat/history?userId=${user.id}&list=true`);
+    if (res.ok) {
+      const data = await res.json();
+      setChatList(data.chats || []);
+    }
   };
 
   // Rename chat handler
@@ -1065,7 +1131,12 @@ Try it now! What expense would you like to split?`,
     if (chatId === chatId) {
       const newList = chatList.filter((c) => c.id !== chatId);
       setChatList(newList);
-      setChatId(newList[0]?.id || null);
+      if (newList[0]?.id) {
+        handleSelectChat(newList[0].id);
+      } else {
+        setChatId(null);
+        setMessages([]);
+      }
     }
     // Refresh chat list
     const res = await fetch(`/api/chat/history?userId=${user.id}&list=true`);
@@ -1116,7 +1187,7 @@ Try it now! What expense would you like to split?`,
                 </form>
               ) : (
                 <button
-                  onClick={() => setChatId(chat.id)}
+                  onClick={() => handleSelectChat(chat.id)}
                   className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-200 ${chatId === chat.id ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
                 >
                   <div className="flex items-center justify-between">
