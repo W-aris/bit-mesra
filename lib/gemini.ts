@@ -282,7 +282,7 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
         
         console.log(`Looking for participant with namepart: "${namepart}"`);
         console.log('Available participants:', allParticipants.map(p => p.name));
-        
+        console.log("Setting up tool handlers...");
         // More precise name matching - find the best match
         let bestMatch = null;
         let bestScore = 0;
