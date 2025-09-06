@@ -43,8 +43,8 @@ const StreakCard = ({
     transition={{ duration: 0.2 }}
     className={`p-4 rounded-xl transition-all duration-300 ${
       isHighlight 
-        ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-lg' 
-        : 'bg-slate-50 hover:bg-slate-100'
+        ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-xl shadow-orange-500/25' 
+        : 'bg-gray-700/50 hover:bg-gray-700/70 border border-gray-600/30'
     }`}
   >
     <div className="flex items-center gap-3">
@@ -57,17 +57,17 @@ const StreakCard = ({
       </div>
       <div>
         <p className={`text-xs font-medium uppercase tracking-wide ${
-          isHighlight ? 'text-white/80' : 'text-slate-500'
+          isHighlight ? 'text-white/80' : 'text-gray-400'
         }`}>
           {title}
         </p>
         <p className={`text-2xl font-bold ${
-          isHighlight ? 'text-white' : 'text-slate-900'
+          isHighlight ? 'text-white' : 'text-gray-200'
         }`}>
           {value}
         </p>
         <p className={`text-xs ${
-          isHighlight ? 'text-white/70' : 'text-slate-600'
+          isHighlight ? 'text-white/70' : 'text-gray-500'
         }`}>
           {subtitle}
         </p>
@@ -104,25 +104,25 @@ const getStreakEncouragement = (current: number, longest: number) => {
 export default function SpendingStreaks({ streaks, isLoading }: SpendingStreaksProps) {
   if (isLoading) {
     return (
-      <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+      <Card className="shadow-xl border-0 bg-gray-800/80 backdrop-blur-lg border border-gray-700/50">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-orange-600" />
-            <CardTitle className="text-slate-900">Expense Tracking Streaks</CardTitle>
+            <Zap className="w-5 h-5 text-orange-400" />
+            <CardTitle className="text-gray-200">Expense Tracking Streaks</CardTitle>
           </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-3/4 bg-gray-700/50" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="p-4 bg-slate-50 rounded-xl">
+                <div key={i} className="p-4 bg-gray-700/50 rounded-xl">
                   <div className="flex items-center gap-3">
-                    <Skeleton className="w-9 h-9 rounded-lg" />
+                    <Skeleton className="w-9 h-9 rounded-lg bg-gray-600/50" />
                     <div className="space-y-2">
-                      <Skeleton className="h-3 w-16" />
-                      <Skeleton className="h-6 w-8" />
-                      <Skeleton className="h-3 w-20" />
+                      <Skeleton className="h-3 w-16 bg-gray-600/50" />
+                      <Skeleton className="h-6 w-8 bg-gray-600/50" />
+                      <Skeleton className="h-3 w-20 bg-gray-600/50" />
                     </div>
                   </div>
                 </div>
@@ -145,15 +145,19 @@ export default function SpendingStreaks({ streaks, isLoading }: SpendingStreaksP
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-      <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-        <CardHeader>
+      <Card className="shadow-xl border-0 bg-gray-800/80 backdrop-blur-lg border border-gray-700/50 group relative overflow-hidden">
+        {/* Background Pattern */}
+        <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-800/90 to-gray-900/30"></div>
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-orange-600/10 to-transparent rounded-full transform translate-x-12 -translate-y-12 group-hover:scale-150 transition-transform duration-700"></div>
+        
+        <CardHeader className="relative">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Zap className="w-5 h-5 text-orange-600" />
-              <CardTitle className="text-slate-900">Expense Tracking Streaks</CardTitle>
+              <Zap className="w-5 h-5 text-orange-400" />
+              <CardTitle className="text-gray-200">Expense Tracking Streaks</CardTitle>
             </div>
             {streakData.current > 0 && (
-              <Badge variant="secondary" className="bg-orange-100 text-orange-700">
+              <Badge variant="secondary" className="bg-orange-900/50 text-orange-300 border border-orange-700/50">
                 <Flame className="w-3 h-3 mr-1" />
                 Active
               </Badge>
@@ -165,14 +169,14 @@ export default function SpendingStreaks({ streaks, isLoading }: SpendingStreaksP
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 }}
-            className="flex items-center gap-2 p-3 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg border border-orange-100"
+            className="flex items-center gap-2 p-3 bg-orange-900/30 rounded-lg border border-orange-700/30"
           >
-            <Flame className="w-4 h-4 text-orange-600" />
-            <p className="text-sm text-orange-700 font-medium">{message}</p>
+            <Flame className="w-4 h-4 text-orange-400" />
+            <p className="text-sm text-gray-300 font-medium">{message}</p>
           </motion.div>
         </CardHeader>
         
-        <CardContent>
+        <CardContent className="relative">
           <div className="space-y-6">
             {/* Streak Stats */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -207,13 +211,13 @@ export default function SpendingStreaks({ streaks, isLoading }: SpendingStreaksP
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="text-center p-4 bg-gradient-to-r from-slate-50 to-gray-50 rounded-lg border border-slate-200"
+              className="text-center p-4 bg-gradient-to-r from-gray-700/50 to-gray-800/50 rounded-lg border border-gray-600/30"
             >
               <div className="flex items-center justify-center gap-2 mb-2">
-                <Target className="w-4 h-4 text-blue-600" />
-                <p className="text-sm font-medium text-slate-700">Progress Update</p>
+                <Target className="w-4 h-4 text-blue-400" />
+                <p className="text-sm font-medium text-gray-300">Progress Update</p>
               </div>
-              <p className="text-sm text-slate-600">{encouragement}</p>
+              <p className="text-sm text-gray-400">{encouragement}</p>
             </motion.div>
 
             {/* Streak Benefits */}
@@ -223,11 +227,11 @@ export default function SpendingStreaks({ streaks, isLoading }: SpendingStreaksP
               transition={{ delay: 0.6 }}
               className="space-y-3"
             >
-              <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+              <h4 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
                 <Award className="w-4 h-4" />
                 Why streaks matter:
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-600">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-gray-400">
                 <div className="flex items-center gap-2">
                   <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
                   <span>Build healthy financial habits</span>

@@ -5,10 +5,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion } from 'framer-motion';
 import {
-    Award,
-    Clock,
-    Target,
-    Zap
+  Award,
+  Clock,
+  Target,
+  Zap
 } from 'lucide-react';
 import React from 'react';
 
@@ -141,10 +141,10 @@ export default function BadgesSection({ badges, isLoading }: BadgesSectionProps)
         className="flex items-center gap-2"
       >
         <Award className="w-5 h-5 text-amber-600" />
-        <h2 className="text-xl font-semibold text-slate-900">
+        <h2 className="text-xl font-semibold text-white">
           Achievement Badges
         </h2>
-        <span className="text-sm text-slate-500">
+        <span className="text-sm text-slate-400">
           Your spending personality
         </span>
       </motion.div>
@@ -162,7 +162,7 @@ export default function BadgesSection({ badges, isLoading }: BadgesSectionProps)
         transition={{ delay: 0.5 }}
         className="text-center"
       >
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-400">
           Badges are earned based on your spending patterns and payment behavior. 
           Keep using the app to unlock more achievements!
         </p>

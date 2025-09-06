@@ -4,13 +4,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion } from 'framer-motion';
 import {
-    Crown,
-    DollarSign,
-    Scale,
-    Target,
-    TrendingDown,
-    TrendingUp,
-    Users
+  Crown,
+  DollarSign,
+  Scale,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  Users
 } from 'lucide-react';
 import React from 'react';
 
@@ -121,18 +121,16 @@ export default function SummarySnapshot({ data, isLoading }: SummarySnapshotProp
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <Target className="w-5 h-5 text-blue-600" />
-        <h2 className="text-xl font-semibold text-slate-900">
+        <Target className="w-5 h-5 text-violet-400" />
+        <h2 className="text-xl font-semibold text-white">
           Financial Pulse
         </h2>
-        <span className="text-sm text-slate-500">
+        <span className="text-sm text-slate-400">
           Your money at a glance
         </span>
       </div>
 
-      import { motion } from "framer-motion";
-
-<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
   {/* Total Spent This Month */}
   <motion.div
     initial={{ opacity: 0, y: 20 }}

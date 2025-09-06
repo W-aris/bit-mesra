@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 interface Balance {
   userId: string;
@@ -94,38 +95,75 @@ export default function NotificationsPage() {
 
   if (isLoading || !user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-gray-800 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 font-medium text-lg">Loading notifications...</p>
+          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-violet-500 mx-auto mb-4"></div>
+          <p className="text-gray-300 font-medium text-lg">Loading notifications...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-400">
-      <div className="container mx-auto px-4 py-6">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-gray-800">
+      {/* Animated Background Blobs */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <motion.div
+          className="absolute top-1/4 left-1/4 w-96 h-96 bg-violet-600/20 rounded-full mix-blend-lighten filter blur-xl"
+          animate={{
+            x: [0, 100, 0],
+            y: [0, -100, 0],
+          }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+        <motion.div
+          className="absolute top-3/4 right-1/3 w-80 h-80 bg-purple-600/20 rounded-full mix-blend-lighten filter blur-xl"
+          animate={{
+            x: [0, -80, 0],
+            y: [0, 80, 0],
+          }}
+          transition={{
+            duration: 15,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+      </div>
+
+      <div className="container mx-auto px-4 py-6 relative z-10">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6 bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+       <div className="flex items-center gap-3 mb-4">
+            <div className='mb-4'>
+
+            {/* <Brain className="w-8 h-8 text-violet-400" /> */}
+            <h1 className="text-3xl  md:text-4xl font-bold bg-gradient-to-r from-violet-400 to-purple-400 bg-clip-text text-transparent">
+              Notifications
+            </h1>
+            </div>
+          </div>
+        {/* <div className="flex justify-between items-center mb-6 bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl p-6 border border-gray-700/50">
           <div className="flex items-center space-x-4">
             <Link
               href="/chat"
-              className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all duration-200"
+              className="p-2 text-gray-400 hover:text-violet-400 hover:bg-gray-700/50 rounded-xl transition-all duration-200"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
             </Link>
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl flex items-center justify-center">
                 <span className="text-white font-bold text-lg">🔔</span>
               </div>
               <div>
-                <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-violet-400 to-purple-400 bg-clip-text text-transparent">
                   Money Balances
                 </h1>
-                <span className="text-sm text-gray-500 font-medium">All your financial notifications</span>
+                <span className="text-sm text-gray-400 font-medium">All your financial notifications</span>
               </div>
             </div>
           </div>
@@ -138,7 +176,7 @@ export default function NotificationsPage() {
             </Link>
             <Link 
               href="/expenses" 
-              className="bg-gradient-to-r from-green-500 to-green-600 text-white px-5 py-2.5 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              className="bg-gradient-to-r from-emerald-500 to-green-600 text-white px-5 py-2.5 rounded-xl hover:from-emerald-600 hover:to-green-700 transition-all duration-200 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
             >
               📊 View Expenses
             </Link>
@@ -149,7 +187,7 @@ export default function NotificationsPage() {
               🚪 Sign Out
             </button>
           </div>
-        </div>
+        </div> */}
 
         {summary && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -202,8 +240,8 @@ export default function NotificationsPage() {
             onClick={() => setSelectedFilter('all')}
             className={`px-6 py-3 rounded-2xl font-semibold transition-all duration-200 ${
               selectedFilter === 'all'
-                ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg'
-                : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200'
+                ? 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-lg'
+                : 'bg-gray-800/60 text-gray-300 hover:bg-gray-700/60 border border-gray-600'
             }`}
           >
             🔄 All Balances
@@ -212,8 +250,8 @@ export default function NotificationsPage() {
             onClick={() => setSelectedFilter('owes_you')}
             className={`px-6 py-3 rounded-2xl font-semibold transition-all duration-200 ${
               selectedFilter === 'owes_you'
-                ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg'
-                : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200'
+                ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-lg'
+                : 'bg-gray-800/60 text-gray-300 hover:bg-gray-700/60 border border-gray-600'
             }`}
           >
             💚 Owes You
@@ -223,7 +261,7 @@ export default function NotificationsPage() {
             className={`px-6 py-3 rounded-2xl font-semibold transition-all duration-200 ${
               selectedFilter === 'you_owe'
                 ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg'
-                : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200'
+                : 'bg-gray-800/60 text-gray-300 hover:bg-gray-700/60 border border-gray-600'
             }`}
           >
             💸 You Owe
@@ -234,76 +272,80 @@ export default function NotificationsPage() {
         <div className="space-y-6">
           {filteredBalances.length > 0 ? (
             filteredBalances.map((balance) => (
-              <div key={balance.userId} className="bg-white rounded-2xl shadow-xl p-6 border border-gray-100 hover:shadow-2xl transition-all duration-300">
+              <div key={balance.userId} className="bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl p-6 border border-gray-700/50 hover:shadow-2xl transition-all duration-300 group relative overflow-hidden">
+                {/* Background Pattern */}
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-800/90 to-gray-900/30"></div>
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-violet-600/10 to-transparent rounded-full transform translate-x-12 -translate-y-12 group-hover:scale-150 transition-transform duration-700"></div>
+                
                 {/* Balance Header */}
-                <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center justify-between mb-6 relative">
                   <div className="flex items-center space-x-4">
-                    <div className="w-16 h-16 bg-gradient-to-r from-blue-400 to-purple-500 rounded-2xl flex items-center justify-center shadow-lg">
+                    <div className="w-16 h-16 bg-gradient-to-r from-violet-400 to-purple-500 rounded-2xl flex items-center justify-center shadow-lg">
                       <span className="text-white font-bold text-2xl">
                         {balance.userName.charAt(0).toUpperCase()}
                       </span>
                     </div>
                     <div>
-                      <h3 className="text-2xl font-bold text-gray-800">{balance.userName}</h3>
-                      <p className="text-gray-600">{balance.expenses.length} transaction{balance.expenses.length !== 1 ? 's' : ''}</p>
+                      <h3 className="text-2xl font-bold text-gray-100">{balance.userName}</h3>
+                      <p className="text-gray-400">{balance.expenses.length} transaction{balance.expenses.length !== 1 ? 's' : ''}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className={`text-3xl font-bold ${balance.netBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    <div className={`text-3xl font-bold ${balance.netBalance >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                       {balance.netBalance >= 0 ? '+' : ''}${Math.abs(balance.netBalance).toFixed(2)}
                     </div>
-                    <p className="text-gray-500 text-sm">
+                    <p className="text-gray-400 text-sm">
                       {balance.netBalance >= 0 ? 'owes you' : 'you owe'}
                     </p>
                   </div>
                 </div>
 
                 {/* Balance Breakdown */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 relative">
                   {balance.owesYou > 0 && (
-                    <div className="bg-green-50 border border-green-200 rounded-xl p-4">
+                    <div className="bg-emerald-900/50 border border-emerald-600/50 rounded-xl p-4">
                       <div className="flex items-center space-x-2 mb-2">
-                        <span className="text-green-600 text-lg">💚</span>
-                        <span className="font-semibold text-green-800">Owes You</span>
+                        <span className="text-emerald-400 text-lg">💚</span>
+                        <span className="font-semibold text-emerald-300">Owes You</span>
                       </div>
-                      <div className="text-2xl font-bold text-green-600">+${balance.owesYou.toFixed(2)}</div>
+                      <div className="text-2xl font-bold text-emerald-400">+${balance.owesYou.toFixed(2)}</div>
                     </div>
                   )}
                   {balance.youOwe > 0 && (
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+                    <div className="bg-red-900/50 border border-red-600/50 rounded-xl p-4">
                       <div className="flex items-center space-x-2 mb-2">
-                        <span className="text-red-600 text-lg">💸</span>
-                        <span className="font-semibold text-red-800">You Owe</span>
+                        <span className="text-red-400 text-lg">💸</span>
+                        <span className="font-semibold text-red-300">You Owe</span>
                       </div>
-                      <div className="text-2xl font-bold text-red-600">-${balance.youOwe.toFixed(2)}</div>
+                      <div className="text-2xl font-bold text-red-400">-${balance.youOwe.toFixed(2)}</div>
                     </div>
                   )}
                 </div>
 
                 {/* Transaction History */}
-                <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <div className="relative">
+                  <h4 className="text-lg font-semibold text-gray-200 mb-4 flex items-center">
                     <span className="mr-2">📋</span>
                     Transaction History
                   </h4>
                   <div className="space-y-3">
                     {balance.expenses.map((expense, index) => (
-                      <div key={index} className="bg-gray-50 border border-gray-200 rounded-xl p-4 hover:bg-gray-100 transition-colors">
+                      <div key={index} className="bg-gray-700/50 border border-gray-600/50 rounded-xl p-4 hover:bg-gray-600/50 transition-colors">
                         <div className="flex items-center justify-between">
                           <div className="flex-1">
                             <div className="flex items-center space-x-2 mb-1">
-                              <span className={`text-lg ${expense.type === 'owes_you' ? 'text-green-600' : 'text-red-600'}`}>
+                              <span className={`text-lg ${expense.type === 'owes_you' ? 'text-emerald-400' : 'text-red-400'}`}>
                                 {expense.type === 'owes_you' ? '💚' : '💸'}
                               </span>
-                              <h5 className="font-semibold text-gray-800">{expense.description}</h5>
+                              <h5 className="font-semibold text-gray-200">{expense.description}</h5>
                             </div>
-                            <div className="flex items-center space-x-4 text-sm text-gray-600">
+                            <div className="flex items-center space-x-4 text-sm text-gray-400">
                               <span>📅 {new Date(expense.date).toLocaleDateString()}</span>
                               <span>🏷️ {expense.category}</span>
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className={`text-xl font-bold ${expense.type === 'owes_you' ? 'text-green-600' : 'text-red-600'}`}>
+                            <div className={`text-xl font-bold ${expense.type === 'owes_you' ? 'text-emerald-400' : 'text-red-400'}`}>
                               {expense.type === 'owes_you' ? '+' : '-'}${expense.amount.toFixed(2)}
                             </div>
                           </div>
@@ -316,21 +358,21 @@ export default function NotificationsPage() {
             ))
           ) : (
             <div className="text-center py-16">
-              <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-r from-green-400 to-blue-500 rounded-full flex items-center justify-center">
+              <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-r from-emerald-400 to-violet-500 rounded-full flex items-center justify-center">
                 <span className="text-5xl">✨</span>
               </div>
-              <h3 className="text-2xl font-bold text-gray-700 mb-4">
+              <h3 className="text-2xl font-bold text-gray-200 mb-4">
                 {selectedFilter === 'all' ? 'All settled up!' : 
                  selectedFilter === 'owes_you' ? 'No one owes you money!' : 
                  'You don\'t owe anyone!'}
               </h3>
-              <p className="text-gray-500 mb-6">
+              <p className="text-gray-400 mb-6">
                 {selectedFilter === 'all' ? 'No outstanding balances with friends.' :
                  'Try a different filter or create some new expenses.'}
               </p>
               <Link
                 href="/chat"
-                className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-3 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                className="inline-flex items-center space-x-2 bg-gradient-to-r from-violet-500 to-purple-600 text-white px-6 py-3 rounded-xl hover:from-violet-600 hover:to-purple-700 transition-all duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
               >
                 <span>💬</span>
                 <span>Create New Expense</span>

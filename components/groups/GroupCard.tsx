@@ -66,23 +66,27 @@ export function GroupCard({
 
   return (
     <motion.div
-      whileHover={{ y: -4 }}
+      whileHover={{ y: -4, scale: 1.02 }}
       transition={{ type: "spring", stiffness: 300 }}
     >
       <Card 
         onClick={onClick}
-        className="cursor-pointer border-0 shadow-lg hover:shadow-xl bg-white/80 backdrop-blur-sm transition-all duration-300"
+        className="cursor-pointer border-0 shadow-xl hover:shadow-2xl bg-gray-800/80 backdrop-blur-lg transition-all duration-300 border border-gray-700/50 group relative overflow-hidden"
       >
-        <CardContent className="p-6">
+        {/* Background Pattern */}
+        <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-800/90 to-gray-900/30"></div>
+        <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-violet-600/10 to-transparent rounded-full transform translate-x-10 -translate-y-10 group-hover:scale-150 transition-transform duration-700"></div>
+        
+        <CardContent className="p-6 relative">
           <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="bg-blue-100 text-blue-600 p-2 rounded-lg">
+            <div className="flex items-center gap-3">
+              <div className="bg-violet-900/50 text-violet-400 p-2 rounded-lg">
                 <Users size={18} />
               </div>
-              <h3 className="font-semibold text-lg text-slate-900">{name}</h3>
+              <h3 className="font-semibold text-lg text-gray-100 group-hover:text-violet-400 transition-colors duration-300">{name}</h3>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+              <Badge variant="outline" className="bg-violet-900/50 text-violet-300 border-violet-700">
                 {actualMemberCount} {actualMemberCount === 1 ? 'member' : 'members'}
               </Badge>
               {canDelete && (
@@ -91,7 +95,7 @@ export function GroupCard({
                   disabled={isDeleting}
                   variant="ghost"
                   size="sm"
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 h-8 w-8"
+                  className="text-red-400 hover:text-red-300 hover:bg-red-900/50 p-1 h-8 w-8"
                 >
                   <Trash2 size={14} />
                 </Button>
@@ -102,17 +106,17 @@ export function GroupCard({
           <div className="flex justify-between items-center">
             <div className="flex -space-x-2">
               {displayedMembers.map((member, index) => (
-                <Avatar key={member.user_id || member.id || index} className="border-2 border-white">
+                <Avatar key={member.user_id || member.id || index} className="border-2 border-gray-700 ring-2 ring-gray-800">
                   <AvatarImage src={member.avatar} />
-                  <AvatarFallback className="bg-gradient-to-br from-blue-400 to-indigo-500 text-white">
+                  <AvatarFallback className="bg-gradient-to-br from-violet-400 to-purple-500 text-white">
                     {(member.user_name || member.name).charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
               ))}
               
               {remainingCount > 0 && (
-                <Avatar className="bg-slate-200 border-2 border-white">
-                  <AvatarFallback className="bg-slate-200 text-slate-600">
+                <Avatar className="bg-gray-600 border-2 border-gray-700 ring-2 ring-gray-800">
+                  <AvatarFallback className="bg-gray-600 text-gray-300">
                     +{remainingCount}
                   </AvatarFallback>
                 </Avatar>
@@ -120,8 +124,8 @@ export function GroupCard({
             </div>
             
             <div className="text-right">
-              <p className="text-sm text-slate-500">Total Expenses</p>
-              <p className="font-semibold text-lg text-emerald-600">${totalExpenses.toFixed(2)}</p>
+              <p className="text-sm text-gray-400">Total Expenses</p>
+              <p className="font-semibold text-lg text-emerald-400">${totalExpenses.toFixed(2)}</p>
             </div>
           </div>
         </CardContent>

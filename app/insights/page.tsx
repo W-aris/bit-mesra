@@ -2,9 +2,9 @@
 
 import { motion } from 'framer-motion';
 import {
-    Brain,
-    DollarSign,
-    Trophy
+  Brain,
+  DollarSign,
+  Trophy
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -290,8 +290,48 @@ export default function InsightsPage() {
   }
 
   return (
-    <div className="bg-gradient-to-br from-slate-50 to-blue-50 p-4 md:p-8 min-h-full">
-      <div className="max-w-7xl mx-auto">
+    <div className="bg-gradient-to-br from-gray-900 via-slate-900 to-gray-800 p-4 md:p-8 min-h-full">
+      {/* Animated Background Blobs */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <motion.div
+          className="absolute top-1/4 left-1/4 w-96 h-96 bg-violet-600/20 rounded-full mix-blend-lighten filter blur-xl"
+          animate={{
+            x: [0, 100, 0],
+            y: [0, -100, 0],
+          }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+        <motion.div
+          className="absolute top-3/4 right-1/3 w-80 h-80 bg-purple-600/20 rounded-full mix-blend-lighten filter blur-xl"
+          animate={{
+            x: [0, -80, 0],
+            y: [0, 80, 0],
+          }}
+          transition={{
+            duration: 15,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+        <motion.div
+          className="absolute bottom-1/4 left-1/2 w-64 h-64 bg-blue-600/20 rounded-full mix-blend-lighten filter blur-xl"
+          animate={{
+            x: [0, 60, 0],
+            y: [0, -60, 0],
+          }}
+          transition={{
+            duration: 25,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+      </div>
+
+      <div className="max-w-7xl mx-auto relative z-10">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -299,12 +339,12 @@ export default function InsightsPage() {
           className="mb-8"
         >
           <div className="flex items-center gap-3 mb-4">
-            <Brain className="w-8 h-8 text-blue-600" />
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900">
+            <Brain className="w-8 h-8 text-violet-400" />
+            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-violet-400 to-purple-400 bg-clip-text text-transparent">
               Financial Insights
             </h1>
           </div>
-          <p className="text-slate-600">
+          <p className="text-gray-400">
             Discover patterns, celebrate milestones, and optimize your spending habits
           </p>
         </motion.div>
@@ -338,7 +378,7 @@ export default function InsightsPage() {
           transition={{ delay: 0.3 }}
           className="mb-8"
         >
-          <BadgesSection badges={analyticsData?.badges || []} isLoading={isLoading} />
+          <BadgesSection  badges={analyticsData?.badges || []} isLoading={isLoading} />
         </motion.div>
 
         {/* Main Content Grid */}
