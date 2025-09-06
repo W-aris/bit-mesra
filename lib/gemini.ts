@@ -43,76 +43,76 @@ export class GeminiExpenseAssistant {
   private model;
 
   constructor() {
-    this.model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    this.model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
   }
 
   async processUserMessage(
-    message: string,
-    userContext: {
-      userId: string;
-      userName: string;
-      friends: Friend[];
-      conversationHistory?: any[];
-      pendingConfirmation?: any;
-    }
-  ): Promise<QueryResult> {
-    console.log('Gemini processUserMessage called with:', { message, userContext });
-    console.log(userContext.friends, "Friends");
-    
-    
-    // Check if this message is responding to a pending confirmation
-    if (userContext.pendingConfirmation && (
-      message.toLowerCase().includes('yes') || 
-      message.toLowerCase().includes('confirm') ||
-      message.toLowerCase().includes('correct') ||
-      message.toLowerCase().includes('looks good') ||
-      message.toLowerCase().includes('ok') ||
-      message.toLowerCase().includes('sure')
-    )) {
-      return {
-        type: 'expense_split',
-        intent: 'User confirmed the expense split',
-        data: userContext.pendingConfirmation,
-        needsConfirmation: false
-      };
-    }
+  message: string,
+  userContext: {
+    userId: string;
+    userName: string;
+    friends: Friend[];
+    conversationHistory?: any[];
+    pendingConfirmation?: any;
+  }
+): Promise<QueryResult> {
+  console.log('Gemini processUserMessage called with:', { message, userContext });
+  console.log(userContext.friends, "Friends");
+  
+  
+  // Check if this message is responding to a pending confirmation
+  if (userContext.pendingConfirmation && (
+    message.toLowerCase().includes('yes') || 
+    message.toLowerCase().includes('confirm') ||
+    message.toLowerCase().includes('correct') ||
+    message.toLowerCase().includes('looks good') ||
+    message.toLowerCase().includes('ok') ||
+    message.toLowerCase().includes('sure')
+  )) {
+    return {
+      type: 'expense_split',
+      intent: 'User confirmed the expense split',
+      data: userContext.pendingConfirmation,
+      needsConfirmation: false
+    };
+  }
 
-    // Check if this message is modifying a pending confirmation
-    if (userContext.pendingConfirmation && (
-      message.toLowerCase().includes('no') ||
-      message.toLowerCase().includes('wrong') ||
-      message.toLowerCase().includes('change') ||
-      message.toLowerCase().includes('should be') ||
-      message.toLowerCase().includes('subcategory')
-    )) {
-      // Handle subcategory changes
-      if (message.toLowerCase().includes('subcategory')) {
-        const subcategoryMatch = message.match(/subcategory.*should be\s+(\w+)/i) || 
-                               message.match(/should be\s+(\w+)/i) ||
-                               message.match(/no.*(\w+)/i);
+  // Check if this message is modifying a pending confirmation
+  if (userContext.pendingConfirmation && (
+    message.toLowerCase().includes('no') ||
+    message.toLowerCase().includes('wrong') ||
+    message.toLowerCase().includes('change') ||
+    message.toLowerCase().includes('should be') ||
+    message.toLowerCase().includes('subcategory')
+  )) {
+    // Handle subcategory changes
+    if (message.toLowerCase().includes('subcategory')) {
+      const subcategoryMatch = message.match(/subcategory.*should be\s+(\w+)/i) || 
+                             message.match(/should be\s+(\w+)/i) ||
+                             message.match(/no.*(\w+)/i);
+      
+      if (subcategoryMatch) {
+        const newSubcategory = subcategoryMatch[1];
+        const updatedExpense = {
+          ...userContext.pendingConfirmation,
+          subcategory: newSubcategory
+        };
         
-        if (subcategoryMatch) {
-          const newSubcategory = subcategoryMatch[1];
-          const updatedExpense = {
-            ...userContext.pendingConfirmation,
-            subcategory: newSubcategory
-          };
-          
-          return {
-            type: 'expense_split',
-            intent: `User wants to change subcategory to ${newSubcategory}`,
-            data: updatedExpense,
-            needsConfirmation: true,
-            message: `Updated subcategory to "${newSubcategory}". Does this look correct now?`
-          };
-        }
+        return {
+          type: 'expense_split',
+          intent: `User wants to change subcategory to ${newSubcategory}`,
+          data: updatedExpense,
+          needsConfirmation: true,
+          message: `Updated subcategory to "${newSubcategory}". Does this look correct now?`
+        };
       }
     }
+  }
 
-    // Include conversation history in the prompt for better context
-    let conversationContext = '';
-    if (userContext.conversationHistory && userContext.conversationHistory.length > 0) {
-      conversationContext = `
+  // Include conversation history in the prompt for better context
+  let conversationContext = '';
+  if (userContext.conversationHistory && userContext.conversationHistory.length > 0) {
+    conversationContext = `
 Recent conversation:
 ${userContext.conversationHistory.map(msg => 
   `${msg.type === 'user' ? 'User' : 'Assistant'}: ${msg.content}`
@@ -120,9 +120,9 @@ ${userContext.conversationHistory.map(msg =>
 
 Current message: "${message}"
 `;
-    }
-    
-    const prompt = `
+  }
+  
+  const prompt = `
 You are an AI expense management assistant. Analyze the user's message and determine what they want to do.
 
 ${conversationContext || `User message: "${message}"`}
@@ -151,7 +151,9 @@ Classify the message into one of these categories and extract relevant informati
 
 3. EXPENSE_HISTORY: User wants to see past expenses
    - Extract: timeframe, category, friend, limit
-   - Examples: "show my recent expenses", "what did I buy last week"
+   - Examples: "show my recent expenses", "what did I buy last week", "Show me my top 3 spends this month"
+   - IMPORTANT: For "top X" requests, set limit to X and set type to "top_expenses"
+   - For "top 3 spends", set: {"timeframe": "this_month", "type": "top_expenses", "limit": 3}
 
 4. FRIEND_INFO: User wants friend-related information (e.g., balances, who owes whom, etc.)
    - Extract: friend name(s), query type (e.g., 'balance', 'owes', 'lent', etc.)
@@ -173,12 +175,23 @@ Respond with a JSON object in this exact format:
     //   * If percentages mentioned, preserve them exactly in description
     //   * Friends array should include names mentioned with percentages
     // For analytics: {"timeframe": "", "type": "", "category": "", "subcategory": "", "friend": ""}
-    // For expense_history: {"timeframe": "", "category": "", "friend": "", "limit": number}
+    // For expense_history: {"timeframe": "", "category": "", "friend": "", "limit": number, "type": "top_expenses|recent|all"}
+    //   * For "top X" queries: set type to "top_expenses" and limit to X
+    //   * For "show me my top 3 spends this month": {"timeframe": "this_month", "type": "top_expenses", "limit": 3}
     // For friend_info: {"friends": ["Amit", "Sarah"], "query_type": "owes|balance|lent|etc."}
   },
-  "needsConfirmation": boolean,
-  "message": "response to user or confirmation request"
+  "needsConfirmation": false,
+  "message": "brief acknowledgment that you understand the request - DO NOT provide the actual data"
 }
+
+CRITICAL: For expense_history requests like "top 3 spends":
+- Set type to "expense_history" 
+- In data object, set "type" field to "top_expenses"
+- Set "limit" field to the requested number
+- Set "timeframe" to extracted time period
+- Set message to something like "I'll fetch your top 3 expenses for this month" - NOT the actual expense data
+
+The message field should ONLY acknowledge the request, never provide actual expense data, analytics, or friend information. The frontend will handle displaying the actual data based on the structured response.
 
 If the user asks about multiple friends, return an array of results in the data field, e.g.:
 {
@@ -189,13 +202,13 @@ If the user asks about multiple friends, return an array of results in the data 
     {"friend": "Sarah", "query_type": "owes"}
   ],
   "needsConfirmation": false,
-  "message": "Here are your balances with Amit and Sarah."
+  "message": "I'll check your balances with Amit and Sarah."
 }
 
 Be smart about understanding natural language patterns:
 - "spent", "expenses", "money" often indicate analytics
 - "split", "divide", "share" often indicate expense splitting
-- "show", "list", "history" often indicate expense history
+- "show", "list", "history", "top X" often indicate expense history
 - Friend names followed by amounts often indicate splitting
 - Time references like "last month", "this week" indicate analytics or history
 
@@ -216,49 +229,49 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
   * "dinner cost $80 shared with Sarah (25%) and rest on me"
 `;
 
-    try {
-      const result = await this.model.generateContent(prompt);
-      const response = await result.response;
-      const text = response.text();
-      
-      // Extract JSON from the response
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        console.log('No JSON found in Gemini response:', text);
-        return {
-          type: 'unknown',
-          intent: 'Could not parse user intent',
-          message: "I didn't understand that. Try asking about expenses, analytics, or splitting costs with friends."
-        };
-      }
-      
-      let parsedResponse;
-      try {
-        // Clean the JSON before parsing
-        const cleanedJson = this.cleanAndValidateJson(jsonMatch[0]);
-        parsedResponse = JSON.parse(cleanedJson);
-        console.log('Parsed Gemini response:', parsedResponse);
-      } catch (parseError) {
-        console.error('JSON parsing error in processUserMessage:', parseError);
-        console.error('Problematic JSON:', jsonMatch[0]);
-        return {
-          type: 'unknown',
-          intent: 'JSON parsing failed',
-          message: "I had trouble understanding your request. Please try rephrasing it."
-        };
-      }
-      
-      return parsedResponse as QueryResult;
-      
-    } catch (error) {
-      console.error('Error processing user message:', error);
+  try {
+    const result = await this.model.generateContent(prompt);
+    const response = await result.response;
+    const text = response.text();
+    
+    // Extract JSON from the response
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      console.log('No JSON found in Gemini response:', text);
       return {
         type: 'unknown',
-        intent: 'Error processing message',
-        message: "Sorry, I had trouble understanding your request. Please try again."
+        intent: 'Could not parse user intent',
+        message: "I didn't understand that. Try asking about expenses, analytics, or splitting costs with friends."
       };
     }
+    
+    let parsedResponse;
+    try {
+      // Clean the JSON before parsing
+      const cleanedJson = this.cleanAndValidateJson(jsonMatch[0]);
+      parsedResponse = JSON.parse(cleanedJson);
+      console.log('Parsed Gemini response:', parsedResponse);
+    } catch (parseError) {
+      console.error('JSON parsing error in processUserMessage:', parseError);
+      console.error('Problematic JSON:', jsonMatch[0]);
+      return {
+        type: 'unknown',
+        intent: 'JSON parsing failed',
+        message: "I had trouble understanding your request. Please try rephrasing it."
+      };
+    }
+    
+    return parsedResponse as QueryResult;
+    
+  } catch (error) {
+    console.error('Error processing user message:', error);
+    return {
+      type: 'unknown',
+      intent: 'Error processing message',
+      message: "Sorry, I had trouble understanding your request. Please try again."
+    };
   }
+}
 
   // Simple percentage parser for reliable percentage-based splits
   private parsePercentages(
