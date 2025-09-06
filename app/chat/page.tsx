@@ -114,6 +114,8 @@ export default function ChatPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [chatId, setChatId] = useState<string | null>(null);
   const [chatList, setChatList] = useState<any[]>([]);
+  const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
 
   // Check authentication on component mount
   useEffect(() => {
@@ -1032,8 +1034,48 @@ Try it now! What expense would you like to split?`,
     ]);
   };
 
+  // Rename chat handler
+  const handleRenameChat = async (chatId: string, newTitle: string) => {
+    if (!user) return;
+    await fetch("/api/chat/history", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: user.id, chatId, title: newTitle }),
+    });
+    setRenamingChatId(null);
+    setRenameValue("");
+    // Refresh chat list
+    const res = await fetch(`/api/chat/history?userId=${user.id}&list=true`);
+    if (res.ok) {
+      const data = await res.json();
+      setChatList(data.chats || []);
+    }
+  };
+
+  // Delete chat handler
+  const handleDeleteChat = async (chatId: string) => {
+    if (!user) return;
+    if (!window.confirm("Delete this chat? This cannot be undone.")) return;
+    await fetch("/api/chat/history", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: user.id, chatId }),
+    });
+    // If deleted chat is current, switch to another
+    if (chatId === chatId) {
+      const newList = chatList.filter((c) => c.id !== chatId);
+      setChatList(newList);
+      setChatId(newList[0]?.id || null);
+    }
+    // Refresh chat list
+    const res = await fetch(`/api/chat/history?userId=${user.id}&list=true`);
+    if (res.ok) {
+      const data = await res.json();
+      setChatList(data.chats || []);
+    }
+  };
+
   // Sidebar UI for chat list
-  // ...existing code...
   return (
     <div className="h-full flex flex-row bg-gray-900">
       {/* Sidebar */}
@@ -1053,20 +1095,51 @@ Try it now! What expense would you like to split?`,
             <div className="text-gray-400 text-sm">No previous chats</div>
           )}
           {chatList.map((chat) => (
-            <button
-              key={chat.id}
-              onClick={() => setChatId(chat.id)}
-              className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-200 ${
-                chatId === chat.id
-                  ? "bg-blue-700 text-white"
-                  : "bg-gray-700 text-gray-200 hover:bg-gray-600"
-              }`}
-            >
-              <div className="font-medium truncate">{chat.title}</div>
-              <div className="text-xs text-gray-400">
-                {new Date(chat.lastUpdated).toLocaleString()}
-              </div>
-            </button>
+            <div key={chat.id} className="relative group">
+              {renamingChatId === chat.id ? (
+                <form
+                  onSubmit={e => {
+                    e.preventDefault();
+                    handleRenameChat(chat.id, renameValue.trim() || chat.title);
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    className="flex-1 px-2 py-1 rounded bg-gray-700 text-white border border-gray-600 focus:outline-none"
+                    value={renameValue}
+                    onChange={e => setRenameValue(e.target.value)}
+                    autoFocus
+                    maxLength={40}
+                  />
+                  <button type="submit" className="text-blue-400 hover:text-blue-200 px-1">Save</button>
+                  <button type="button" className="text-gray-400 hover:text-gray-200 px-1" onClick={() => setRenamingChatId(null)}>Cancel</button>
+                </form>
+              ) : (
+                <button
+                  onClick={() => setChatId(chat.id)}
+                  className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-200 ${chatId === chat.id ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium truncate">{chat.title}</span>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        className="text-xs text-yellow-400 hover:text-yellow-200 px-1"
+                        title="Rename"
+                        onClick={e => { e.stopPropagation(); setRenamingChatId(chat.id); setRenameValue(chat.title); }}
+                      >✏️</button>
+                      <button
+                        type="button"
+                        className="text-xs text-red-400 hover:text-red-200 px-1"
+                        title="Delete"
+                        onClick={e => { e.stopPropagation(); handleDeleteChat(chat.id); }}
+                      >🗑️</button>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-400">{new Date(chat.lastUpdated).toLocaleString()}</div>
+                </button>
+              )}
+            </div>
           ))}
         </div>
       </div>

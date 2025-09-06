@@ -63,3 +63,40 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to load chat history' }, { status: 500 });
   }
 }
+
+// PATCH: Rename a chat
+export async function PATCH(req: NextRequest) {
+  try {
+    const { userId, chatId, title } = await req.json();
+    if (!userId || !chatId || !title) {
+      return NextResponse.json({ error: 'Missing userId, chatId, or title' }, { status: 400 });
+    }
+    let chatList = (await cache.get(chatListKey(userId))) || [];
+    if (!Array.isArray(chatList)) chatList = [];
+    chatList = chatList.map((c: any) => c.id === chatId ? { ...c, title } : c);
+    await cache.set(chatListKey(userId), chatList, 60 * 60 * 24 * 30);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to rename chat' }, { status: 500 });
+  }
+}
+
+// DELETE: Delete a chat
+export async function DELETE(req: NextRequest) {
+  try {
+    const { userId, chatId } = await req.json();
+    if (!userId || !chatId) {
+      return NextResponse.json({ error: 'Missing userId or chatId' }, { status: 400 });
+    }
+    // Remove chat from chat list
+    let chatList = (await cache.get(chatListKey(userId))) || [];
+    if (!Array.isArray(chatList)) chatList = [];
+    chatList = chatList.filter((c: any) => c.id !== chatId);
+    await cache.set(chatListKey(userId), chatList, 60 * 60 * 24 * 30);
+    // Delete chat history
+    await cache.del(chatHistoryKey(userId, chatId));
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to delete chat' }, { status: 500 });
+  }
+}
