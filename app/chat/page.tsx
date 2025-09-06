@@ -821,6 +821,67 @@ Try it now! What expense would you like to split?`,
     setPendingConfirmation(null);
   };
 
+  // Load chat history when user is set
+  useEffect(() => {
+    if (!user) return;
+    const loadChatHistory = async () => {
+      try {
+        const response = await fetch(`/api/chat/history?userId=${user.id}`);
+        if (response.ok) {
+          const data = await response.json();
+          const loadedMessages = data.history || data.messages || [];
+          if (Array.isArray(loadedMessages) && loadedMessages.length > 0) {
+            setMessages(loadedMessages);
+          } else {
+            setMessages([{
+              id: '1',
+              type: 'bot',
+              content: `Hi ${user.name}! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
+              timestamp: new Date()
+            }]);
+          }
+        }
+      } catch (error) {
+        setMessages([{
+          id: '1',
+          type: 'bot',
+          content: `Hi ${user.name}! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
+          timestamp: new Date()
+        }]);
+      }
+    };
+    loadChatHistory();
+  }, [user]);
+
+  // Save chat history when user/messages change or on unmount/close
+  useEffect(() => {
+    if (!user) return;
+    const saveChatHistory = async () => {
+      if (!user || messages.length === 0) return;
+      try {
+        await fetch('/api/chat/history', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: user.id, history: messages }),
+        });
+      } catch (error) {
+        console.error('[Chat] Error saving chat history:', error);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        saveChatHistory();
+      }
+    };
+    window.addEventListener('beforeunload', saveChatHistory);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      saveChatHistory();
+      window.removeEventListener('beforeunload', saveChatHistory);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [user, messages]);
+
   // Show loading while checking authentication
   if (isLoading) {
     return (
