@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import AppLayout from "@/components/layout/AppLayout";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "ExpenseAI - Bill splitting and expense management made easy",
-  description: "AI-powered bill splitting and expense management made easy",
+  title: "ExpenseAI - Smart Bill Splitting & Expense Management",
+  description:
+    "AI-powered expense tracking and bill splitting made simple. Track spending, split bills with friends, and get intelligent financial insights.",
+  keywords:
+    "expense tracker, bill splitting, AI finance, expense management, budget tracker",
 };
 
 export default function RootLayout({
@@ -25,9 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en" className={inter.variable}>
+      <body className="font-sans antialiased bg-gray-50">
         <AppLayout>{children}</AppLayout>
         <Toaster richColors position="top-center" />
       </body>
