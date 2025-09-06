@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { cache, invalidateCache } from '../../../../lib/redis';
 import { checkSpendingThresholds, checkBillForUnsafeItems } from '../../../../lib/notifications';
 import { getChildTotalSpending } from '../../../../lib/database-functions';
+import { categorizeExpenseWithEmbeddings } from '../../../../lib/embeddings';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,6 +28,47 @@ export async function POST(request: NextRequest) {
     const totalAmount = expense.totalAmount || expense.amount || 0;
     console.log('Total amount to save:', totalAmount);
 
+    // Auto-categorize expense using embeddings if category not provided
+    let category = expense.category;
+    let subcategory = expense.subcategory;
+    
+    if (!category && expense.description) {
+      console.log(`\n💫 [EXPENSE CATEGORIZATION] ============================================`);
+      console.log(`📝 [EXPENSE CATEGORIZATION] Description: "${expense.description}"`);
+      console.log(`🎯 [EXPENSE CATEGORIZATION] AUTO-CATEGORIZATION: Embeddings vs Manual Entry`);
+      console.log(`💰 [EXPENSE CATEGORIZATION] Cost: FREE (local processing) vs Manual Work`);
+      
+      try {
+        const categoryResult = await categorizeExpenseWithEmbeddings(expense.description);
+        if (categoryResult.confidence > 0.4) { // Lower threshold for expense descriptions
+          category = categoryResult.category;
+          subcategory = categoryResult.subcategory || category;
+          console.log(`✅ [EXPENSE SUCCESS] Auto-categorization successful!`);
+          console.log(`📋 [EXPENSE SUCCESS] Result: ${category}/${subcategory}`);
+          console.log(`📊 [EXPENSE SUCCESS] Confidence: ${(categoryResult.confidence * 100).toFixed(1)}%`);
+          console.log(`🎯 [EXPENSE SUCCESS] Method: ${categoryResult.method.toUpperCase()}`);
+          console.log(`⚡ [EXPENSE SUCCESS] User saved manual categorization work!`);
+          console.log(`💫 [EXPENSE CATEGORIZATION] ============================================\n`);
+        } else {
+          console.log(`⚠️ [EXPENSE FALLBACK] Low confidence (${(categoryResult.confidence * 100).toFixed(1)}%), using default`);
+          category = 'other';
+          subcategory = 'miscellaneous';
+          console.log(`📋 [EXPENSE FALLBACK] Default result: ${category}/${subcategory}`);
+          console.log(`💫 [EXPENSE CATEGORIZATION] ============================================\n`);
+        }
+      } catch (error) {
+        console.error('❌ [EXPENSE ERROR] Auto-categorization failed:', error);
+        console.log(`🔄 [EXPENSE FALLBACK] Using default category...`);
+        category = 'other';
+        subcategory = 'miscellaneous';
+        console.log(`📋 [EXPENSE FALLBACK] Default result: ${category}/${subcategory}`);
+        console.log(`💫 [EXPENSE CATEGORIZATION] ============================================\n`);
+      }
+    } else if (category) {
+      console.log(`\n👤 [MANUAL CATEGORY] User provided category: ${category}/${subcategory || 'default'}`);
+      console.log(`💫 [MANUAL CATEGORY] Skipping auto-categorization (user preference)\n`);
+    }
+
     // Insert the main expense record
     await db.query(
       `INSERT INTO expenses (id, user_id, category, subcategory, amount, description, created_at)
@@ -34,8 +76,8 @@ export async function POST(request: NextRequest) {
       [
         expenseId,
         userId,
-        expense.category || 'Miscellaneous',
-        expense.subcategory || null,
+        category || 'other',
+        subcategory || null,
         totalAmount,
         expense.description || ''
       ]

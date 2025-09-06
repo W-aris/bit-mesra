@@ -6,6 +6,7 @@ import { uploadToS3, isS3Configured } from '../../../../lib/aws-config';
 import { cache, cacheKeys, cacheTTL, invalidateCache } from '../../../../lib/redis';
 import { checkBillForUnsafeItems, checkSpendingThresholds } from '../../../../lib/notifications';
 import { getChildrenForParent, getChildTotalSpending, getUser } from '../../../../lib/database-functions';
+import { categorizeExpenseWithEmbeddings } from '../../../../lib/embeddings';
 
 export async function POST(request: NextRequest) {
   try {
@@ -138,7 +139,7 @@ export async function POST(request: NextRequest) {
       console.log('Extracted text:', text.substring(0, 200) + '...');
 
       // Parse bill data from OCR text
-      const billData = parseBillText(text);
+      const billData = await parseBillText(text);
 
       // Save to database
       const saveResult = await saveBillToDatabase(userId, filename, billData, text);
@@ -197,7 +198,7 @@ export async function POST(request: NextRequest) {
       // Final fallback to mock data
       console.log('Falling back to demo mode...');
       const mockOcrText = await generateMockOcrFromFile(file.name, buffer);
-      const billData = parseBillText(mockOcrText);
+      const billData = await parseBillText(mockOcrText);
       const saveResult = await saveBillToDatabase(userId, filename, billData, mockOcrText);
 
       // No cleanup needed for S3 files  
@@ -415,7 +416,7 @@ async function extractBillDataWithHuggingFace(imageBuffer: Buffer) {
     // Parse the OCR result into structured data
     if (result?.[0]?.generated_text) {
       const ocrText = result[0].generated_text;
-      return parseBillText(ocrText); // Use existing parsing function
+      return await parseBillText(ocrText); // Use existing parsing function
     }
     
     throw new Error('No text extracted from Hugging Face');
@@ -582,7 +583,7 @@ Thank you for your visit!
 }
 
 // Parse bill text using regex patterns
-function parseBillText(text: string) {
+async function parseBillText(text: string) {
   const lines = text.split('\n').map(line => line.trim()).filter(line => line);
   
   const billData = {
@@ -719,6 +720,38 @@ function parseBillText(text: string) {
     const merchantLower = billData.merchantName.toLowerCase();
     const allText = text.toLowerCase();
     
+    console.log(`💫 [OCR CATEGORIZATION] ============================================`);
+    console.log(`📝 [OCR CATEGORIZATION] Merchant: "${billData.merchantName}"`);
+    console.log(`🆚 [OCR CATEGORIZATION] TESTING: Embeddings vs Traditional Rules`);
+    console.log(`💰 [OCR CATEGORIZATION] Cost comparison: Embeddings ($0.00) vs Gemini ($0.02)`);
+    
+    // Try embedding-based categorization first
+    try {
+      const categoryResult = await categorizeExpenseWithEmbeddings(billData.merchantName);
+      if (categoryResult.confidence > 0.5) {
+        billData.category = categoryResult.category;
+        billData.subcategory = categoryResult.subcategory || billData.category;
+        console.log(`✅ [OCR SUCCESS] Embeddings won! Category: ${billData.category}/${billData.subcategory}`);
+        console.log(`📊 [OCR SUCCESS] Confidence: ${(categoryResult.confidence * 100).toFixed(1)}%`);
+        console.log(`🎯 [OCR SUCCESS] Method: ${categoryResult.method.toUpperCase()}`);
+        console.log(`💫 [OCR CATEGORIZATION] ============================================\n`);
+      } else {
+        console.log(`⚠️ [OCR FALLBACK] Low embedding confidence (${(categoryResult.confidence * 100).toFixed(1)}%), using traditional rules`);
+        applyFallbackCategorization(billData, merchantLower, allText);
+        console.log(`📋 [OCR FALLBACK] Traditional rules result: ${billData.category}/${billData.subcategory}`);
+        console.log(`💫 [OCR CATEGORIZATION] ============================================\n`);
+      }
+    } catch (error) {
+      console.error('❌ [OCR ERROR] Embedding categorization failed:', error);
+      console.log(`🔄 [OCR FALLBACK] Falling back to traditional rule-based categorization...`);
+      applyFallbackCategorization(billData, merchantLower, allText);
+      console.log(`📋 [OCR FALLBACK] Traditional rules result: ${billData.category}/${billData.subcategory}`);
+      console.log(`💫 [OCR CATEGORIZATION] ============================================\n`);
+    }
+  }
+  
+  // Helper function for fallback categorization
+  function applyFallbackCategorization(billData: any, merchantLower: string, allText: string) {
     if (merchantLower.includes('starbucks') || merchantLower.includes('coffee') || allText.includes('coffee') || allText.includes('latte') || allText.includes('espresso')) {
       billData.category = 'food';
       billData.subcategory = 'coffee';
