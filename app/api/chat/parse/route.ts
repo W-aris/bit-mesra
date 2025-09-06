@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { NextRequest, NextResponse } from 'next/server';
 import { connectToPostgres } from '../../../../lib/db';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     const friends = friendsResult.rows;
 
     // Use Gemini to parse the expense message
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
     
     const prompt = `
 You are an AI assistant that parses expense splitting requests from natural language. 

@@ -233,6 +233,13 @@ export default function ChildMonitoringPage() {
                 <span>🔔</span>
                 <span>View All Notifications</span>
               </a>
+              <a
+                href="/test-email"
+                className="inline-flex items-center space-x-2 bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 text-sm font-semibold shadow-lg"
+              >
+                <span>📧</span>
+                <span>Test Email Alerts</span>
+              </a>
               <span className="text-sm text-gray-600">✅ System is monitoring all child transactions</span>
             </div>
           </div>

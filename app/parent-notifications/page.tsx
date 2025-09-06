@@ -158,6 +158,12 @@ export default function ParentNotificationsPage() {
             >
               👥 Child Monitoring
             </Link>
+            <Link 
+              href="/test-email" 
+              className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-5 py-2.5 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+            >
+              📧 Test Emails
+            </Link>
             <button
               onClick={handleSignOut}
               className="bg-gradient-to-r from-red-500 to-red-600 text-white px-5 py-2.5 rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"

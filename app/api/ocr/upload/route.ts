@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import sharp from 'sharp';
+import { NextRequest, NextResponse } from 'next/server';
+import { isS3Configured, uploadToS3 } from '../../../../lib/aws-config';
+import { getChildTotalSpending } from '../../../../lib/database-functions';
 import { connectToPostgres } from '../../../../lib/db';
-import { uploadToS3, isS3Configured } from '../../../../lib/aws-config';
-import { cache, cacheKeys, cacheTTL, invalidateCache } from '../../../../lib/redis';
-import { checkBillForUnsafeItems, checkSpendingThresholds } from '../../../../lib/notifications';
-import { getChildrenForParent, getChildTotalSpending, getUser } from '../../../../lib/database-functions';
 import { categorizeExpenseWithEmbeddings } from '../../../../lib/embeddings';
+import { checkBillForUnsafeItems, checkSpendingThresholds } from '../../../../lib/notifications';
+import { invalidateCache } from '../../../../lib/redis';
 
 export async function POST(request: NextRequest) {
   try {
@@ -325,7 +324,7 @@ async function extractBillDataWithGeminiKey(imageBuffer: Buffer, apiKey: string)
   }
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
 
   const prompt = `
 You are an expert at extracting structured data from receipt images. 
@@ -430,7 +429,7 @@ async function extractBillDataWithHuggingFace(imageBuffer: Buffer) {
 async function extractBillDataWithGemini(imageBuffer: Buffer) {
   try {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || 'demo');
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
 
     const prompt = `
     Analyze this receipt/bill image and extract the following information in JSON format:

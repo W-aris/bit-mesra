@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { NextRequest, NextResponse } from 'next/server';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     console.log(`🔄 [GEMINI API] Sending to Google Gemini...`);
     
     const model = genAI.getGenerativeModel({ 
-      model: "gemini-pro",
+      model: "gemini-2.5-pro",
       generationConfig: {
         maxOutputTokens: 20, // Very short response
         temperature: 0.1,   // Low temperature for consistent categorization

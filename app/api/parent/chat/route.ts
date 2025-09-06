@@ -1,7 +1,7 @@
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '../../../../lib/auth';
 import { getChildSpendingAnalytics, getChildSpendingByCategory, getChildTotalSpending, getChildrenForParent } from '../../../../lib/database-functions';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 
 export async function POST(request: NextRequest) {
   try {
@@ -85,7 +85,7 @@ async function generateAnalyticsResponse(userMessage: string, analyticsData: any
     }
     
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
     
     // Format analytics data for AI context
     const contextData = analyticsData.map(child => ({

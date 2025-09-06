@@ -1,62 +1,221 @@
-import { logNotification, checkNotificationSent } from './database-functions';
+import { checkNotificationSent, logNotification } from './database-functions';
+import { sendActualEmail } from './email-service';
+import { sendTwilioSMS } from './sms-service';
 
-// Email notification stub (to be integrated with SendGrid later)
+// Email notification with enhanced HTML templates
 export async function sendEmailNotification(
   recipientEmail: string, 
   subject: string, 
-  message: string
+  message: string,
+  notificationType: 'safety_alert' | 'spending_threshold' = 'safety_alert',
+  childName?: string,
+  additionalData?: any
 ): Promise<boolean> {
   try {
-    console.log(`[EMAIL NOTIFICATION STUB]`);
+    console.log(`[EMAIL NOTIFICATION]`);
     console.log(`To: ${recipientEmail}`);
     console.log(`Subject: ${subject}`);
-    console.log(`Message: ${message}`);
+    console.log(`Type: ${notificationType}`);
     console.log(`Timestamp: ${new Date().toISOString()}`);
     
-    // TODO: Integrate with SendGrid
-    // const sgMail = require('@sendgrid/mail');
-    // sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-    // await sgMail.send({
-    //   to: recipientEmail,
-    //   from: 'notifications@expenseai.com',
-    //   subject: subject,
-    //   text: message,
-    //   html: `<p>${message}</p>`
-    // });
+    // Create HTML template based on notification type
+    const htmlTemplate = generateEmailTemplate(message, notificationType, childName, additionalData);
     
-    return true;
+    // Send the actual email
+    const emailSent = await sendActualEmail(recipientEmail, subject, message, htmlTemplate);
+    
+    if (emailSent) {
+      console.log(`[EMAIL] Successfully sent ${notificationType} notification to ${recipientEmail}`);
+    } else {
+      console.error(`[EMAIL] Failed to send ${notificationType} notification to ${recipientEmail}`);
+    }
+    
+    return emailSent;
   } catch (error) {
     console.error('Error sending email notification:', error);
     return false;
   }
 }
 
-// WhatsApp notification stub (to be integrated with Twilio later)
-export async function sendWhatsAppNotification(
-  recipientPhone: string, 
-  message: string
-): Promise<boolean> {
-  try {
-    console.log(`[WHATSAPP NOTIFICATION STUB]`);
-    console.log(`To: ${recipientPhone}`);
-    console.log(`Message: ${message}`);
-    console.log(`Timestamp: ${new Date().toISOString()}`);
-    
-    // TODO: Integrate with Twilio WhatsApp API
-    // const twilio = require('twilio');
-    // const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-    // await client.messages.create({
-    //   body: message,
-    //   from: 'whatsapp:+14155238886', // Twilio WhatsApp number
-    //   to: `whatsapp:${recipientPhone}`
-    // });
-    
-    return true;
-  } catch (error) {
-    console.error('Error sending WhatsApp notification:', error);
-    return false;
-  }
+// Generate HTML email template
+function generateEmailTemplate(
+  message: string, 
+  type: 'safety_alert' | 'spending_threshold',
+  childName?: string,
+  additionalData?: any
+): string {
+  const isUrgent = type === 'safety_alert';
+  const primaryColor = isUrgent ? '#dc2626' : '#f59e0b'; // red for urgent, amber for spending
+  const backgroundColor = isUrgent ? '#fef2f2' : '#fffbeb';
+  const iconEmoji = isUrgent ? '🚨' : '💸';
+  const alertTitle = isUrgent ? 'URGENT SAFETY ALERT' : 'SPENDING NOTIFICATION';
+  
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>${alertTitle}</title>
+      <style>
+        body { 
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+          margin: 0; 
+          padding: 0; 
+          background-color: #f9fafb; 
+        }
+        .container { 
+          max-width: 600px; 
+          margin: 0 auto; 
+          background-color: #ffffff; 
+          border-radius: 12px; 
+          overflow: hidden; 
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); 
+        }
+        .header { 
+          background: linear-gradient(135deg, ${primaryColor}, ${primaryColor}dd); 
+          color: white; 
+          padding: 24px; 
+          text-align: center; 
+        }
+        .alert-icon { 
+          font-size: 48px; 
+          margin-bottom: 12px; 
+          display: block; 
+        }
+        .alert-title { 
+          font-size: 24px; 
+          font-weight: bold; 
+          margin: 0; 
+          text-transform: uppercase; 
+          letter-spacing: 1px; 
+        }
+        .content { 
+          padding: 32px 24px; 
+        }
+        .alert-box { 
+          background-color: ${backgroundColor}; 
+          border-left: 4px solid ${primaryColor}; 
+          padding: 16px; 
+          margin: 16px 0; 
+          border-radius: 6px; 
+        }
+        .message { 
+          font-size: 16px; 
+          line-height: 1.6; 
+          color: #374151; 
+          margin: 16px 0; 
+        }
+        .child-info { 
+          background-color: #f3f4f6; 
+          padding: 16px; 
+          border-radius: 8px; 
+          margin: 16px 0; 
+        }
+        .action-button { 
+          display: inline-block; 
+          background: linear-gradient(135deg, ${primaryColor}, ${primaryColor}dd); 
+          color: white; 
+          padding: 12px 24px; 
+          text-decoration: none; 
+          border-radius: 6px; 
+          font-weight: bold; 
+          margin: 16px 0; 
+        }
+        .footer { 
+          background-color: #f9fafb; 
+          padding: 24px; 
+          text-align: center; 
+          color: #6b7280; 
+          font-size: 14px; 
+        }
+        .timestamp { 
+          color: #9ca3af; 
+          font-size: 12px; 
+          margin-top: 16px; 
+        }
+        ${isUrgent ? '.urgent-border { border: 3px solid #dc2626; animation: pulse 2s infinite; }' : ''}
+        @keyframes pulse { 
+          0%, 100% { border-color: #dc2626; } 
+          50% { border-color: #f87171; } 
+        }
+      </style>
+    </head>
+    <body>
+      <div class="container ${isUrgent ? 'urgent-border' : ''}">
+        <div class="header">
+          <span class="alert-icon">${iconEmoji}</span>
+          <h1 class="alert-title">${alertTitle}</h1>
+          ${childName ? `<p style="margin: 8px 0 0 0; opacity: 0.9;">Regarding your child: ${childName}</p>` : ''}
+        </div>
+        
+        <div class="content">
+          <div class="alert-box">
+            <strong>${isUrgent ? '⚠️ IMMEDIATE ATTENTION REQUIRED' : '📊 SPENDING UPDATE'}</strong>
+          </div>
+          
+          <div class="message">
+            ${message}
+          </div>
+          
+          ${childName ? `
+          <div class="child-info">
+            <h3 style="margin: 0 0 8px 0; color: #374151;">Child Information</h3>
+            <p style="margin: 0; color: #6b7280;">Name: <strong>${childName}</strong></p>
+            ${additionalData?.childEmail ? `<p style="margin: 4px 0 0 0; color: #6b7280;">Email: ${additionalData.childEmail}</p>` : ''}
+          </div>
+          ` : ''}
+          
+          ${additionalData?.unsafeItems ? `
+          <div style="background-color: #fef2f2; border: 1px solid #fecaca; padding: 16px; border-radius: 8px; margin: 16px 0;">
+            <h4 style="margin: 0 0 8px 0; color: #dc2626;">🚨 Unsafe Items Detected:</h4>
+            <ul style="margin: 0; color: #7f1d1d;">
+              ${additionalData.unsafeItems.map((item: string) => `<li>${item}</li>`).join('')}
+            </ul>
+          </div>
+          ` : ''}
+          
+          ${additionalData?.currentSpending && additionalData?.thresholdAmount ? `
+          <div style="background-color: #fffbeb; border: 1px solid #fed7aa; padding: 16px; border-radius: 8px; margin: 16px 0;">
+            <h4 style="margin: 0 0 8px 0; color: #92400e;">💰 Spending Details:</h4>
+            <p style="margin: 0; color: #92400e;">Current: <strong>₹${additionalData.currentSpending.toFixed(2)}</strong></p>
+            <p style="margin: 4px 0 0 0; color: #92400e;">Threshold: <strong>₹${additionalData.thresholdAmount.toFixed(2)}</strong></p>
+            <p style="margin: 4px 0 0 0; color: #92400e;">Progress: <strong>${((additionalData.currentSpending / additionalData.thresholdAmount) * 100).toFixed(1)}%</strong></p>
+          </div>
+          ` : ''}
+          
+          <div style="text-align: center; margin: 24px 0;">
+            <a href="${process.env.APP_DOMAIN || 'http://localhost:3000'}/parent-notifications" class="action-button">
+              📱 View All Notifications
+            </a>
+          </div>
+          
+          ${isUrgent ? `
+          <div style="background-color: #dc2626; color: white; padding: 16px; border-radius: 8px; text-align: center; margin: 16px 0;">
+            <strong>🚨 IMMEDIATE ACTION RECOMMENDED</strong><br>
+            <span style="font-size: 14px; opacity: 0.9;">Please contact your child immediately to discuss this alert.</span>
+          </div>
+          ` : ''}
+          
+          <div class="timestamp">
+            Sent: ${new Date().toLocaleString()}
+          </div>
+        </div>
+        
+        <div class="footer">
+          <p style="margin: 0;">ExpenseAI - Child Safety & Spending Monitor</p>
+          <p style="margin: 8px 0 0 0; font-size: 12px;">
+            This is an automated notification. Please do not reply to this email.
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
 }
+
+// SMS notifications have been replaced by Twilio SMS service
+// The sendTwilioSMS function is now used for direct parent notifications
 
 // Check child spending and trigger notifications if necessary
 export async function checkSpendingThresholds(relationshipId: string, childId: string, parentEmail: string, parentPhone: string, childName: string, currentSpending: number, thresholdAmount: number) {
@@ -78,16 +237,50 @@ export async function checkSpendingThresholds(relationshipId: string, childId: s
         const alreadySent = await checkNotificationSent(relationshipId, threshold.alertType);
         
         if (!alreadySent) {
-          // Send email notification
+          // Send email notification with enhanced UI
           const emailSubject = progressPercentage >= 100 
             ? `🚨 Child Spending Alert: Threshold Exceeded`
             : `⚠️ Child Spending Alert: ${threshold.level}% Threshold Reached`;
           
-          await sendEmailNotification(parentEmail, emailSubject, threshold.message);
+          await sendEmailNotification(
+            parentEmail, 
+            emailSubject, 
+            threshold.message,
+            'spending_threshold',
+            childName,
+            {
+              currentSpending,
+              thresholdAmount,
+              progressPercentage,
+              relationshipId,
+              alertType: threshold.alertType,
+              level: threshold.level
+            }
+          );
           
-          // Send WhatsApp notification if phone available
+          // Send SMS notification via Twilio if phone available
           if (parentPhone) {
-            await sendWhatsAppNotification(parentPhone, threshold.message);
+            const smsResult = await sendTwilioSMS(
+              parentPhone,
+              'spending_threshold',
+              childName,
+              {
+                currentSpending,
+                thresholdAmount,
+                progressPercentage,
+                relationshipId,
+                alertType: threshold.alertType,
+                level: threshold.level
+              }
+            );
+            
+            if (smsResult.success) {
+              console.log(`[SMS] Spending alert SMS sent successfully. Message ID: ${smsResult.messageId}`);
+            } else {
+              console.error(`[SMS] Failed to send spending alert SMS: ${smsResult.error}`);
+            }
+          } else {
+            console.log('[SMS] Parent phone number not available for spending threshold alert');
           }
           
           // Log notification to prevent duplicates
@@ -98,7 +291,7 @@ export async function checkSpendingThresholds(relationshipId: string, childId: s
             // Get parent ID from relationship
             const { connectToPostgres } = await import('./db');
             const pool = await connectToPostgres();
-            const parentQuery = `SELECT parent_id FROM parent_child_relationships WHERE relationship_id = $1`;
+            const parentQuery = `SELECT parent_id FROM parent_child_relationships WHERE id = $1`;
             const parentResult = await pool.query(parentQuery, [relationshipId]);
             
             if (parentResult.rows.length > 0) {
@@ -189,15 +382,42 @@ export async function checkBillForUnsafeItems(
       
       console.log(`🚨 [SAFETY AI] HAZARDOUS ITEMS DETECTED: ${allUnsafeItems.join(', ')}`);
       
-      // Send immediate notifications
+      // Send immediate notifications with enhanced UI
       await sendEmailNotification(
         parentEmail, 
         '🚨 URGENT: Child Safety Alert - Unsafe Purchase Detected',
-        message
+        message,
+        'safety_alert',
+        childName,
+        {
+          unsafeItems: allUnsafeItems,
+          childEmail: parentEmail, // You might want to get actual child email
+          relationshipId,
+          alertType: 'unsafe_item',
+          detectionMethod: 'AI+Keywords'
+        }
       );
       
+      // Send SMS alert via Twilio
       if (parentPhone) {
-        await sendWhatsAppNotification(parentPhone, message);
+        const smsResult = await sendTwilioSMS(
+          parentPhone,
+          'safety_alert',
+          childName,
+          {
+            unsafeItems: allUnsafeItems,
+            relationshipId,
+            alertType: 'unsafe_item'
+          }
+        );
+        
+        if (smsResult.success) {
+          console.log(`[SMS] Safety alert SMS sent successfully. Message ID: ${smsResult.messageId}`);
+        } else {
+          console.error(`[SMS] Failed to send safety alert SMS: ${smsResult.error}`);
+        }
+      } else {
+        console.log('[SMS] Parent phone number not available for safety alert');
       }
       
       // Log the safety alert in notification_logs
@@ -208,7 +428,7 @@ export async function checkBillForUnsafeItems(
         // Get parent ID from relationship
         const { connectToPostgres } = await import('./db');
         const pool = await connectToPostgres();
-        const parentQuery = `SELECT parent_id FROM parent_child_relationships WHERE relationship_id = $1`;
+        const parentQuery = `SELECT parent_id FROM parent_child_relationships WHERE id = $1`;
         const parentResult = await pool.query(parentQuery, [relationshipId]);
         
         if (parentResult.rows.length > 0) {
@@ -259,7 +479,7 @@ async function detectUnsafeItemsWithAI(billItems: { item_name: string; price: nu
     const { GoogleGenerativeAI } = await import('@google/generative-ai');
     
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
 
     const itemsList = billItems.map(item => `- ${item.item_name} ($${item.price})`).join('\n');
     
@@ -302,9 +522,22 @@ Examples:
     
     console.log(`🤖 [SAFETY AI] Raw AI response: ${text}`);
     
-    // Parse the JSON response
+    // Clean the response and parse the JSON
     try {
-      const unsafeItems = JSON.parse(text.trim());
+      // Remove markdown code blocks if present
+      let cleanText = text.trim();
+      if (cleanText.startsWith('```json')) {
+        cleanText = cleanText.replace(/```json\s*/g, '').replace(/```\s*$/g, '');
+      } else if (cleanText.startsWith('```')) {
+        cleanText = cleanText.replace(/```\s*/g, '').replace(/```\s*$/g, '');
+      }
+      
+      // Remove any extra whitespace
+      cleanText = cleanText.trim();
+      
+      console.log(`🤖 [SAFETY AI] Cleaned response: ${cleanText}`);
+      
+      const unsafeItems = JSON.parse(cleanText);
       
       if (Array.isArray(unsafeItems)) {
         console.log(`🤖 [SAFETY AI] AI detected ${unsafeItems.length} unsafe items: ${unsafeItems.join(', ')}`);
