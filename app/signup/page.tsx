@@ -300,7 +300,7 @@ export default function SignUpPage() {
             )}
 
             {/* Name Input */}
-            <motion.div
+            {/* <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 1.1 }}>
@@ -316,10 +316,10 @@ export default function SignUpPage() {
                 required
                 disabled={isLoading}
               />
-            </motion.div>
+            </motion.div> */}
 
             {/* Email Input */}
-            <motion.div
+            {/* <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 1.2 }}>
@@ -335,10 +335,10 @@ export default function SignUpPage() {
                 required
                 disabled={isLoading}
               />
-            </motion.div>
+            </motion.div> */}
 
             {/* Password Input */}
-            <motion.div
+            {/* <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 1.3 }}
@@ -362,7 +362,7 @@ export default function SignUpPage() {
                 disabled={isLoading}>
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
-            </motion.div>
+            </motion.div> */}
 
             {/* Terms and Conditions */}
             <motion.div
