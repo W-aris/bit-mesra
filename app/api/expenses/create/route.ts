@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToPostgres } from '../../../../lib/db';
 import { v4 as uuidv4 } from 'uuid';
 import { cache, invalidateCache } from '../../../../lib/redis';
+import { checkSpendingThresholds, checkBillForUnsafeItems } from '../../../../lib/notifications';
+import { getChildTotalSpending } from '../../../../lib/database-functions';
 
 export async function POST(request: NextRequest) {
   try {
@@ -140,6 +142,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // CHILD MONITORING: Check if this expense involves monitored children
+    await performChildMonitoringForExpense(userId, expense, totalAmount, allParticipants);
+
     return NextResponse.json({
       success: true,
       expenseId,
@@ -153,5 +158,127 @@ export async function POST(request: NextRequest) {
       { error: 'Failed to create expense' },
       { status: 500 }
     );
+  }
+}
+
+// Child monitoring function for expense creation
+async function performChildMonitoringForExpense(
+  userId: string,
+  expense: any,
+  totalAmount: number,
+  allParticipants: any[]
+) {
+  try {
+    console.log(`🔍 [EXPENSE MONITORING] Checking if user ${userId} is a monitored child...`);
+    
+    const db = await connectToPostgres();
+    
+    // Check if the expense creator (userId) is a monitored child
+    await checkUserForChildMonitoring(db, userId, expense, totalAmount);
+    
+    // Check if any participants are monitored children
+    for (const participant of allParticipants) {
+      const participantId = participant.userId || participant.id;
+      if (participantId && participantId !== userId) {
+        console.log(`🔍 [EXPENSE MONITORING] Checking if participant ${participantId} is a monitored child...`);
+        await checkUserForChildMonitoring(db, participantId, expense, totalAmount);
+      }
+    }
+    
+  } catch (error) {
+    console.error('[EXPENSE MONITORING] Error during expense monitoring checks:', error);
+    // Don't throw error to avoid breaking the main expense creation flow
+  }
+}
+
+// Helper function to check if a user is a monitored child and send notifications
+async function checkUserForChildMonitoring(
+  db: any,
+  childUserId: string,
+  expense: any,
+  totalAmount: number
+) {
+  try {
+    // Get parent relationships for this user (if they are a monitored child)
+    const parentRelationships = await db.query(`
+      SELECT 
+        pcr.id as relationship_id,
+        pcr.parent_id,
+        pcr.child_id,
+        pcr.threshold_amount,
+        parent.name as parent_name,
+        parent.email as parent_email,
+        parent.phone as parent_phone,
+        child.name as child_name,
+        child.email as child_email
+      FROM parent_child_relationships pcr
+      JOIN users parent ON pcr.parent_id = parent.id
+      JOIN users child ON pcr.child_id = child.id
+      WHERE pcr.child_id = $1
+    `, [childUserId]);
+
+    if (parentRelationships.rows.length === 0) {
+      console.log(`[EXPENSE MONITORING] User ${childUserId} is not being monitored by any parent`);
+      return;
+    }
+
+    console.log(`🚨 [EXPENSE MONITORING] Found ${parentRelationships.rows.length} parent(s) monitoring this child!`);
+
+    // Process each parent relationship
+    for (const relationship of parentRelationships.rows) {
+      console.log(`[EXPENSE MONITORING] Processing relationship ${relationship.relationship_id} for child ${relationship.child_name}`);
+      
+      // 1. Check for unsafe items in the expense description and category
+      if (expense.description || expense.category) {
+        console.log(`🔍 [EXPENSE MONITORING] Analyzing expense: "${expense.description}" (Category: ${expense.category})`);
+        
+        // Create a comprehensive description for AI analysis
+        const fullDescription = [
+          expense.description || '',
+          expense.category || '',
+          expense.subcategory || ''
+        ].filter(Boolean).join(' - ');
+        
+        const mockBillItems = [{ 
+          item_name: fullDescription, 
+          price: totalAmount 
+        }];
+        
+        const unsafeItemsDetected = await checkBillForUnsafeItems(
+          mockBillItems,
+          relationship.relationship_id,
+          relationship.child_name,
+          relationship.parent_email,
+          relationship.parent_phone
+        );
+        
+        if (unsafeItemsDetected) {
+          console.log(`🚨 [EXPENSE MONITORING] UNSAFE ITEMS DETECTED in expense: "${fullDescription}"`);
+        }
+      }
+      
+      // 2. Check spending thresholds
+      if (relationship.threshold_amount && parseFloat(relationship.threshold_amount) > 0) {
+        // Get child's current total spending
+        const currentSpending = await getChildTotalSpending(childUserId);
+        
+        console.log(`💸 [EXPENSE MONITORING] Child spending: $${currentSpending}, Threshold: $${relationship.threshold_amount}`);
+        
+        // Check and trigger threshold notifications
+        await checkSpendingThresholds(
+          relationship.relationship_id,
+          childUserId,
+          relationship.parent_email,
+          relationship.parent_phone,
+          relationship.child_name,
+          currentSpending,
+          parseFloat(relationship.threshold_amount)
+        );
+      }
+    }
+    
+    console.log(`✅ [EXPENSE MONITORING] Completed monitoring checks for user ${childUserId}`);
+  } catch (error) {
+    console.error(`[EXPENSE MONITORING] Error checking user ${childUserId}:`, error);
   }
 }

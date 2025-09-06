@@ -1,4 +1,4 @@
-import { connectToPostgres, User, Friend, Group, Expense, ExpenseSplit, Receipt, Notification } from './db';
+import { connectToPostgres, User, Friend, Group, Expense, ExpenseSplit, Receipt, Notification, ParentChildRelationship, NotificationLog } from './db';
 import { v4 as uuidv4 } from 'uuid';
 
 // =============== USER & FRIENDS MANAGEMENT =================
@@ -6,8 +6,8 @@ import { v4 as uuidv4 } from 'uuid';
 // Add a new user
 export async function addUser(user: User) {
   const db = await connectToPostgres();
-  const query = `INSERT INTO users (id, name, email, phone, password, balance) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`;
-  const values = [user.id, user.name, user.email, user.phone || null, user.password || null, user.balance || 0];
+  const query = `INSERT INTO users (id, name, email, phone, password, balance, role) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`;
+  const values = [user.id, user.name, user.email, user.phone || null, user.password || null, user.balance || 0, user.role || 'user'];
   const result = await db.query(query, values);
   return result.rows[0];
 }
@@ -371,4 +371,189 @@ export async function getFriendBalance(userId: string, friendId: string) {
   const userOwes = parseFloat(userOwesResult.rows[0].total);
   // Net balance: positive means friend owes user, negative means user owes friend
   return owedToUser - userOwes;
+}
+
+// =============== PARENT-CHILD MONITORING FUNCTIONS =================
+
+// Add a parent-child relationship
+export async function addParentChildRelationship(parentId: string, childId: string, thresholdAmount: number = 0) {
+  const db = await connectToPostgres();
+  
+  try {
+    await db.query('BEGIN');
+    
+    // Verify parent exists and has parent role
+    const parent = await db.query(`SELECT * FROM users WHERE id = $1 AND role = 'parent'`, [parentId]);
+    if (parent.rows.length === 0) {
+      throw new Error('Parent user not found or user is not a parent');
+    }
+    
+    // Verify child exists
+    const child = await db.query(`SELECT * FROM users WHERE id = $1`, [childId]);
+    if (child.rows.length === 0) {
+      throw new Error('Child user not found');
+    }
+    
+    // Check if relationship already exists
+    const existing = await db.query(`SELECT * FROM parent_child_relationships WHERE parent_id = $1 AND child_id = $2`, [parentId, childId]);
+    if (existing.rows.length > 0) {
+      throw new Error('Parent-child relationship already exists');
+    }
+    
+    // Create relationship
+    const query = `INSERT INTO parent_child_relationships (parent_id, child_id, threshold_amount) VALUES ($1, $2, $3) RETURNING *`;
+    const result = await db.query(query, [parentId, childId, thresholdAmount]);
+    
+    await db.query('COMMIT');
+    return result.rows[0];
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  }
+}
+
+// Get all children for a parent
+export async function getChildrenForParent(parentId: string) {
+  const db = await connectToPostgres();
+  const query = `
+    SELECT 
+      pcr.id as relationship_id,
+      pcr.threshold_amount,
+      pcr.created_at as relationship_created,
+      u.id as child_id,
+      u.name as child_name,
+      u.email as child_email,
+      u.phone as child_phone
+    FROM parent_child_relationships pcr
+    JOIN users u ON pcr.child_id = u.id
+    WHERE pcr.parent_id = $1
+    ORDER BY pcr.created_at DESC
+  `;
+  const result = await db.query(query, [parentId]);
+  return result.rows;
+}
+
+// Update spending threshold for a child
+export async function updateChildThreshold(relationshipId: string, thresholdAmount: number) {
+  const db = await connectToPostgres();
+  const query = `UPDATE parent_child_relationships SET threshold_amount = $1 WHERE id = $2 RETURNING *`;
+  const result = await db.query(query, [thresholdAmount, relationshipId]);
+  return result.rows[0];
+}
+
+// Get child's total spending (only their share of split expenses)
+export async function getChildTotalSpending(childId: string, startDate?: string, endDate?: string) {
+  const db = await connectToPostgres();
+  let query = `
+    SELECT COALESCE(SUM(es.amount), 0) as total_spending
+    FROM expense_splits es
+    JOIN expenses e ON es.expense_id = e.id
+    WHERE es.user_id = $1
+  `;
+  const values: any[] = [childId];
+  
+  if (startDate && endDate) {
+    query += ` AND e.created_at BETWEEN $2 AND $3`;
+    values.push(startDate, endDate);
+  }
+  
+  const result = await db.query(query, values);
+  return parseFloat(result.rows[0].total_spending) || 0;
+}
+
+// Add child by email and phone number (for parent to call)
+export async function addChildByEmailAndPhone(parentId: string, childEmail: string, childPhone: string, thresholdAmount: number = 0) {
+  const db = await connectToPostgres();
+  
+  try {
+    await db.query('BEGIN');
+    
+    // Find child by email and phone
+    const child = await db.query(`SELECT * FROM users WHERE email = $1 AND phone = $2`, [childEmail, childPhone]);
+    if (child.rows.length === 0) {
+      throw new Error('Child not found with the provided email and phone number');
+    }
+    
+    const childId = child.rows[0].id;
+    
+    // Create parent-child relationship
+    const relationship = await addParentChildRelationship(parentId, childId, thresholdAmount);
+    
+    await db.query('COMMIT');
+    return {
+      relationship,
+      child: child.rows[0]
+    };
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  }
+}
+
+// Log notification to prevent duplicates
+export async function logNotification(relationshipId: string, type: 'spending_threshold' | 'safety_alert', alertType: string, message: string) {
+  const db = await connectToPostgres();
+  const query = `INSERT INTO notification_logs (relationship_id, type, alert_type, message) VALUES ($1, $2, $3, $4) RETURNING *`;
+  const result = await db.query(query, [relationshipId, type, alertType, message]);
+  return result.rows[0];
+}
+
+// Check if notification was already sent for this threshold
+export async function checkNotificationSent(relationshipId: string, alertType: string) {
+  const db = await connectToPostgres();
+  const query = `SELECT * FROM notification_logs WHERE relationship_id = $1 AND alert_type = $2 ORDER BY sent_at DESC LIMIT 1`;
+  const result = await db.query(query, [relationshipId, alertType]);
+  return result.rows.length > 0;
+}
+
+// Get child spending details for analytics
+export async function getChildSpendingAnalytics(childId: string, startDate?: string, endDate?: string) {
+  const db = await connectToPostgres();
+  let query = `
+    SELECT 
+      e.category,
+      e.subcategory,
+      e.description,
+      es.amount,
+      e.created_at,
+      u.name as payer_name
+    FROM expense_splits es
+    JOIN expenses e ON es.expense_id = e.id
+    JOIN users u ON e.user_id = u.id
+    WHERE es.user_id = $1
+  `;
+  const values: any[] = [childId];
+  
+  if (startDate && endDate) {
+    query += ` AND e.created_at BETWEEN $2 AND $3`;
+    values.push(startDate, endDate);
+  }
+  
+  query += ` ORDER BY e.created_at DESC`;
+  const result = await db.query(query, values);
+  return result.rows;
+}
+
+// Get child spending by category for analytics
+export async function getChildSpendingByCategory(childId: string, startDate?: string, endDate?: string) {
+  const db = await connectToPostgres();
+  let query = `
+    SELECT 
+      e.category,
+      SUM(es.amount) as total_amount,
+      COUNT(*) as transaction_count
+    FROM expense_splits es
+    JOIN expenses e ON es.expense_id = e.id
+    WHERE es.user_id = $1
+  `;
+  const values: any[] = [childId];
+  
+  if (startDate && endDate) {
+    query += ` AND e.created_at BETWEEN $2 AND $3`;
+    values.push(startDate, endDate);
+  }
+  
+  query += ` GROUP BY e.category ORDER BY total_amount DESC`;
+  const result = await db.query(query, values);
+  return result.rows;
 }

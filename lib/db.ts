@@ -28,6 +28,7 @@ export interface User {
   phone?: string;
   password?: string;
   balance?: number;
+  role?: 'user' | 'parent';
   createdAt?: Date;
 }
 
@@ -76,6 +77,23 @@ export interface Notification {
   createdAt?: Date;
 }
 
+export interface ParentChildRelationship {
+  id: string;
+  parentId: string;
+  childId: string;
+  thresholdAmount: number;
+  createdAt?: Date;
+}
+
+export interface NotificationLog {
+  id: string;
+  relationshipId: string;
+  type: 'spending_threshold' | 'safety_alert';
+  alertType?: 'threshold_50' | 'threshold_90' | 'threshold_100' | 'unsafe_item';
+  message: string;
+  sentAt?: Date;
+}
+
 // Initialize database schema
 export async function initializeDatabase() {
   const db = await connectToPostgres();
@@ -90,6 +108,7 @@ export async function initializeDatabase() {
         phone VARCHAR(20),
         password VARCHAR(255) NOT NULL,
         balance DECIMAL(10,2) DEFAULT 0,
+        role VARCHAR(20) DEFAULT 'user' CHECK (role IN ('user', 'parent')),
         created_at TIMESTAMP DEFAULT NOW()
       )
     `);
@@ -198,6 +217,30 @@ export async function initializeDatabase() {
         quantity INTEGER DEFAULT 1,
         category VARCHAR(100),
         created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+
+    // Parent-child relationships table
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS parent_child_relationships (
+        id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid(),
+        parent_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
+        child_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
+        threshold_amount DECIMAL(10,2) DEFAULT 0,
+        created_at TIMESTAMP DEFAULT NOW(),
+        UNIQUE(parent_id, child_id)
+      )
+    `);
+
+    // Notification logs table for tracking sent notifications
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS notification_logs (
+        id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid(),
+        relationship_id VARCHAR(255) REFERENCES parent_child_relationships(id) ON DELETE CASCADE,
+        type VARCHAR(50) NOT NULL CHECK (type IN ('spending_threshold', 'safety_alert')),
+        alert_type VARCHAR(50),
+        message TEXT NOT NULL,
+        sent_at TIMESTAMP DEFAULT NOW()
       )
     `);
 

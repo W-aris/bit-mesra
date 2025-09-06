@@ -4,6 +4,8 @@ import sharp from 'sharp';
 import { connectToPostgres } from '../../../../lib/db';
 import { uploadToS3, isS3Configured } from '../../../../lib/aws-config';
 import { cache, cacheKeys, cacheTTL, invalidateCache } from '../../../../lib/redis';
+import { checkBillForUnsafeItems, checkSpendingThresholds } from '../../../../lib/notifications';
+import { getChildrenForParent, getChildTotalSpending, getUser } from '../../../../lib/database-functions';
 
 export async function POST(request: NextRequest) {
   try {
@@ -112,6 +114,9 @@ export async function POST(request: NextRequest) {
         ]);
         console.log(`✅ [BILLS] Cache invalidation completed`);
 
+        // Perform child monitoring checks
+        await performChildMonitoringChecks(userId, visionResult.items || []);
+
         return NextResponse.json({
           success: true,
           billId: saveResult.billId,
@@ -176,6 +181,9 @@ export async function POST(request: NextRequest) {
       ]);
       console.log(`✅ [BILLS] Cache invalidation completed`);
 
+      // Perform child monitoring checks
+      await performChildMonitoringChecks(userId, billData.items || []);
+
       return NextResponse.json({
         success: true,
         billId: saveResult.billId,
@@ -231,6 +239,9 @@ export async function POST(request: NextRequest) {
         invalidateCache.dashboard(userId)
       ]);
       console.log(`✅ [BILLS] Cache invalidation completed`);
+
+      // Perform child monitoring checks
+      await performChildMonitoringChecks(userId, billData.items || []);
 
       return NextResponse.json({
         success: true,
@@ -838,5 +849,87 @@ async function saveBillToDatabase(userId: string, filename: string, billData: an
   } catch (error) {
     console.error('Database save error:', error);
     throw new Error('Failed to save bill to database');
+  }
+}
+
+// Perform child monitoring checks after bill processing
+async function performChildMonitoringChecks(userId: string, billItems: any[]) {
+  try {
+    console.log(`[CHILD MONITORING] Starting checks for user ${userId}`);
+    
+    // First, check if this user is a child (someone's parent is monitoring them)
+    const db = await connectToPostgres();
+    
+    // Find all parent-child relationships where this user is the child
+    const parentRelationships = await db.query(`
+      SELECT 
+        pcr.id as relationship_id,
+        pcr.parent_id,
+        pcr.threshold_amount,
+        u.name as parent_name,
+        u.email as parent_email,
+        u.phone as parent_phone,
+        child.name as child_name
+      FROM parent_child_relationships pcr
+      JOIN users u ON pcr.parent_id = u.id
+      JOIN users child ON pcr.child_id = child.id
+      WHERE pcr.child_id = $1
+    `, [userId]);
+    
+    if (parentRelationships.rows.length === 0) {
+      console.log(`[CHILD MONITORING] User ${userId} is not being monitored by any parent`);
+      return;
+    }
+    
+    console.log(`[CHILD MONITORING] Found ${parentRelationships.rows.length} parent(s) monitoring this user`);
+    console.log(`[CHILD MONITORING] Bill contains ${billItems?.length || 0} items:`, billItems?.map(item => item.item_name).join(', '));
+    
+    // Process each parent relationship
+    for (const relationship of parentRelationships.rows) {
+      console.log(`[CHILD MONITORING] Processing relationship ${relationship.relationship_id}`);
+      console.log(`[CHILD MONITORING] Parent: ${relationship.parent_email}, Child: ${relationship.child_name}`);
+      
+      // 1. Check for unsafe items in the bill
+      if (billItems && billItems.length > 0) {
+        console.log(`[CHILD MONITORING] 🔍 Checking for unsafe items...`);
+        const unsafeItemsDetected = await checkBillForUnsafeItems(
+          billItems,
+          relationship.relationship_id,
+          relationship.child_name,
+          relationship.parent_email,
+          relationship.parent_phone
+        );
+        
+        if (unsafeItemsDetected) {
+          console.log(`[CHILD MONITORING] 🚨 UNSAFE ITEMS DETECTED! Alert sent for relationship ${relationship.relationship_id}`);
+        } else {
+          console.log(`[CHILD MONITORING] ✅ No unsafe items found in this bill`);
+        }
+      }
+      
+      // 2. Check spending thresholds
+      if (relationship.threshold_amount > 0) {
+        // Get child's current total spending
+        const currentSpending = await getChildTotalSpending(userId);
+        
+        console.log(`[CHILD MONITORING] Child spending: $${currentSpending}, Threshold: $${relationship.threshold_amount}`);
+        
+        // Check and trigger threshold notifications
+        await checkSpendingThresholds(
+          relationship.relationship_id,
+          userId,
+          relationship.parent_email,
+          relationship.parent_phone,
+          relationship.child_name,
+          currentSpending,
+          relationship.threshold_amount
+        );
+      }
+    }
+    
+    console.log(`[CHILD MONITORING] Checks completed for user ${userId}`);
+  } catch (error) {
+    console.error('[CHILD MONITORING] Error during child monitoring checks:', error);
+    // Don't throw error to avoid breaking the main bill processing flow
   }
 }

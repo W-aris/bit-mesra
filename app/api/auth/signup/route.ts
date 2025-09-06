@@ -5,7 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, phone, password, confirmPassword } = await request.json();
+    const { name, email, phone, password, confirmPassword, role } = await request.json();
 
     // Validation
     if (!name || !email || !password || !confirmPassword) {
@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
     if (phone && !validatePhone(phone)) {
       return NextResponse.json({ 
         error: 'Please enter a valid phone number' 
+      }, { status: 400 });
+    }
+
+    // Validate role
+    if (role && !['user', 'parent'].includes(role)) {
+      return NextResponse.json({ 
+        error: 'Invalid role. Must be either "user" or "parent"' 
       }, { status: 400 });
     }
 
@@ -67,7 +74,8 @@ export async function POST(request: NextRequest) {
       email,
       phone: phone || null,
       password: hashedPassword,
-      balance: 0
+      balance: 0,
+      role: role || 'user'
     });
 
     // Generate JWT token

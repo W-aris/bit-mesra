@@ -9,6 +9,7 @@ interface User {
   name: string;
   email: string;
   phone?: string;
+  role?: 'user' | 'parent';
 }
 
 interface AppLayoutProps {
@@ -219,6 +220,61 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </svg>
             <span>Uploaded Bills</span>
           </Link>
+
+          {/* Parent-only Child Monitoring Section */}
+          {user?.role === 'parent' && (
+            <>
+              <div className="pt-4 mt-4 border-t border-gray-700">
+                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-3">
+                  Child Monitoring
+                </h3>
+                
+                <Link 
+                  href="/child-monitoring"
+                  className={`flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 ${
+                    pathname === '/child-monitoring' 
+                      ? 'bg-purple-600 text-white' 
+                      : 'text-gray-300 hover:text-white hover:bg-gray-700'
+                  }`}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
+                  </svg>
+                  <span>Manage Children</span>
+                </Link>
+
+                <Link 
+                  href="/child-analytics"
+                  className={`flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 ${
+                    pathname === '/child-analytics' 
+                      ? 'bg-purple-600 text-white' 
+                      : 'text-gray-300 hover:text-white hover:bg-gray-700'
+                  }`}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                  <span>Child Analytics</span>
+                </Link>
+
+                <Link 
+                  href="/parent-notifications"
+                  className={`flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 ${
+                    pathname === '/parent-notifications' 
+                      ? 'bg-red-600 text-white' 
+                      : 'text-gray-300 hover:text-white hover:bg-gray-700'
+                  }`}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-3.5-3.5a5.97 5.97 0 001.5-4c0-3.31-2.69-6-6-6S6 6.19 6 9.5c0 1.46.53 2.79 1.4 3.83L5 17h5m5 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                  <span>Safety Notifications</span>
+                  {/* Add a notification indicator */}
+                  <span className="ml-auto w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                </Link>
+              </div>
+            </>
+          )}
 
           <div className="pt-4 border-t border-gray-700">
             <p className="text-gray-400 text-xs text-center px-3">Use AI Chat to split expenses and upload bills</p>

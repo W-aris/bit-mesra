@@ -11,12 +11,13 @@ export default function SignUpPage() {
     email: '',
     phone: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    role: 'user' as 'user' | 'parent'
   });
   const [errors, setErrors] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -137,6 +138,31 @@ export default function SignUpPage() {
               </div>
               <p className="mt-1 text-xs text-gray-500">
                 Used for finding friends by phone number
+              </p>
+            </div>
+
+            {/* Role Selection */}
+            <div>
+              <label htmlFor="role" className="block text-sm font-medium text-gray-700">
+                Account Type
+              </label>
+              <div className="mt-1">
+                <select
+                  id="role"
+                  name="role"
+                  value={formData.role}
+                  onChange={handleInputChange}
+                  className="appearance-none block w-full px-3 py-2 border text-gray-900 border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                >
+                  <option value="user">Normal User</option>
+                  <option value="parent">Parent (with child monitoring features)</option>
+                </select>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">
+                {formData.role === 'parent' 
+                  ? 'As a parent, you can monitor children\'s spending and set limits' 
+                  : 'Standard account with all bill-splitting features'
+                }
               </p>
             </div>
 
