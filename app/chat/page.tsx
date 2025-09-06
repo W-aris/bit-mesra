@@ -854,7 +854,7 @@ Try it now! What expense would you like to split?`,
                   }** - $${expense.user_amount.toFixed(2)} (${date})\n`;
                   botContent += `   Category: ${
                     expense.category
-                  }, Total: $${expense.total_amount.toFixed(2)}\n\n`;
+                  }, Total: ${expense.total_amount.toFixed(2)}\n\n`;
                 });
               }
 
@@ -948,7 +948,7 @@ Try it now! What expense would you like to split?`,
           const successContent = `✅ Expense split successfully! Here's how it was divided:\n\n${data.splits
   .map(
     (split: any) =>
-      `• ${split.userName}: $${split.amount} (${split.percentage}%)`
+      `• ${split.userName}: ${split.amount} (${split.percentage}%)`
   )
   .join("\n")}\n\n💾 The expense has been saved to your records.`;
 
@@ -1146,129 +1146,60 @@ Try it now! What expense would you like to split?`,
     }
   };
 
-  // Sidebar UI for chat list
+  // New layout structure: Fixed height container with right sidebar
   return (
-    <div className="h-full flex flex-row bg-gray-900">
-      {/* Sidebar */}
-      <div className="w-64 bg-gray-800 border-r border-gray-700 flex flex-col p-4">
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-lg font-bold text-white">Chats</span>
-          <button
-            onClick={handleNewChat}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm"
-            title="Start new chat"
-          >
-            + New
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto space-y-2">
-          {chatList.length === 0 && (
-            <div className="text-gray-400 text-sm">No previous chats</div>
-          )}
-          {chatList.map((chat) => (
-            <div key={chat.id} className="relative group">
-              {renamingChatId === chat.id ? (
-                <form
-                  onSubmit={e => {
-                    e.preventDefault();
-                    handleRenameChat(chat.id, renameValue.trim() || chat.title);
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <input
-                    className="flex-1 px-2 py-1 rounded bg-gray-700 text-white border border-gray-600 focus:outline-none"
-                    value={renameValue}
-                    onChange={e => setRenameValue(e.target.value)}
-                    autoFocus
-                    maxLength={40}
-                  />
-                  <button type="submit" className="text-blue-400 hover:text-blue-200 px-1">Save</button>
-                  <button type="button" className="text-gray-400 hover:text-gray-200 px-1" onClick={() => setRenamingChatId(null)}>Cancel</button>
-                </form>
-              ) : (
-                <div
-                  onClick={() => handleSelectChat(chat.id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer ${chatId === chat.id ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium truncate">{chat.title}</span>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        type="button"
-                        className="text-xs text-yellow-400 hover:text-yellow-200 px-1"
-                        title="Rename"
-                        onClick={e => { e.stopPropagation(); setRenamingChatId(chat.id); setRenameValue(chat.title); }}
-                      >✏️</button>
-                      <button
-                        type="button"
-                        className="text-xs text-red-400 hover:text-red-200 px-1"
-                        title="Delete"
-                        onClick={e => { e.stopPropagation(); handleDeleteChat(chat.id); }}
-                      >🗑️</button>
-                    </div>
-                  </div>
-                  <div className="text-xs text-gray-400">{new Date(chat.lastUpdated).toLocaleString()}</div>
+    <div className="h-screen flex flex-row bg-gray-900 overflow-hidden">
+      {/* Main Chat Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Messages Container - Scrollable area above input */}
+        <div className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+          <div className="max-w-4xl mx-auto w-full p-6 space-y-4">
+            {messages.length === 0 && (
+              <div className="flex items-center justify-center h-full min-h-[400px]">
+                <div className="text-center">
+                  <div className="text-6xl mb-4">💬</div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+                    What can I help with?
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Ask me anything about splitting expenses or managing your bills
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-      {/* Main Chat UI */}
-      <div className="flex-1 flex flex-col">
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4 max-w-4xl mx-auto w-full bg-gray-50 dark:bg-gray-900">
-          {messages.length === 0 && (
-    <div className="flex items-center justify-center h-full">
-      <div className="text-center">
-        <div className="text-6xl mb-4">💬</div>
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          What can I help with?
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400">
-          Ask me anything about splitting expenses or managing your bills
-        </p>
-      </div>
-    </div>
-  )}
+              </div>
+            )}
 
-
-          {messages.map((message) => {
-            if (message.type === "confirmation") {
-      return (
-        <ExpenseConfirmation
+            {messages.map((message) => {
+              if (message.type === "confirmation") {
+                return (
+                  <ExpenseConfirmation
                     key={message.id}
                     data={message.data}
                     onConfirm={(confirmed) => handleConfirmation(confirmed)}
                     onCancel={(confirmed) => handleConfirmation(confirmed)}
                   />
-      );
-    }
-    return (
-      <EnhancedMessage
-        key={message.id}
-        message={message}
-        user={user}
-        onSpeak={speakText}
-        onStopSpeaking={stopSpeaking}
-        currentSpeech={currentSpeech}
-        isMuted={isMuted}
-      />
-    );
-  })}
-  {isTyping && <TypingIndicator />}
-  
-  <div ref={messagesEndRef} />
-  </div>
-  
-    
+                );
+              }
+              return (
+                <EnhancedMessage
+                  key={message.id}
+                  message={message}
+                  user={user}
+                  onSpeak={speakText}
+                  onStopSpeaking={stopSpeaking}
+                  currentSpeech={currentSpeech}
+                  isMuted={isMuted}
+                />
+              );
+            })}
+            
+            {isTyping && <TypingIndicator />}
+            
+            <div ref={messagesEndRef} />
+          </div>
+        </div>
 
-                
-
-         
-
-        {/* Input Area */}
-        <div className="border-t border-gray-700 p-4 relative">
+        {/* Fixed Input Area at Bottom */}
+        <div className="border-t border-gray-700 p-4 bg-gray-900 relative">
           {/* Friend Suggestions */}
           {showSuggestions && friendSuggestions.length > 0 && (
             <div
@@ -1308,7 +1239,7 @@ Try it now! What expense would you like to split?`,
             </div>
           )}
 
-          {/* ChatGPT-style Input Box */}
+          {/* Input Container */}
           <div className="max-w-4xl mx-auto">
             {/* Voice Recording Indicator */}
             {isRecording && (
@@ -1606,6 +1537,77 @@ Try it now! What expense would you like to split?`,
               </form>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Right Sidebar for Chat List */}
+      <div className="w-64 bg-gray-800 border-l border-gray-700 flex flex-col p-4 overflow-hidden">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-lg font-bold text-white">Chats</span>
+          <button
+            onClick={handleNewChat}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm"
+            title="Start new chat"
+          >
+            + New
+          </button>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto space-y-2">
+          {chatList.length === 0 && (
+            <div className="text-gray-400 text-sm">No previous chats</div>
+          )}
+          {chatList.map((chat) => (
+            <div key={chat.id} className="relative group">
+              {renamingChatId === chat.id ? (
+                <form
+                  onSubmit={e => {
+                    e.preventDefault();
+                    handleRenameChat(chat.id, renameValue.trim() || chat.title);
+                  }}
+                  className="flex flex-col gap-2"
+                >
+                  <input
+                    className="flex-1 px-2 py-1 rounded bg-gray-700 text-white border border-gray-600 focus:outline-none text-sm"
+                    value={renameValue}
+                    onChange={e => setRenameValue(e.target.value)}
+                    autoFocus
+                    maxLength={40}
+                  />
+                  <div className="flex gap-2">
+                    <button type="submit" className="text-blue-400 hover:text-blue-200 text-xs px-2 py-1 bg-gray-700 rounded">Save</button>
+                    <button type="button" className="text-gray-400 hover:text-gray-200 text-xs px-2 py-1 bg-gray-700 rounded" onClick={() => setRenamingChatId(null)}>Cancel</button>
+                  </div>
+                </form>
+              ) : (
+                <div
+                  onClick={() => handleSelectChat(chat.id)}
+                  className={`w-full text-left px-3 py-3 rounded-lg transition-all duration-200 cursor-pointer ${chatId === chat.id ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm truncate mb-1">{chat.title}</div>
+                      <div className="text-xs text-gray-400">{new Date(chat.lastUpdated).toLocaleDateString()}</div>
+                    </div>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-2">
+                      <button
+                        type="button"
+                        className="text-xs text-yellow-400 hover:text-yellow-200 p-1"
+                        title="Rename"
+                        onClick={e => { e.stopPropagation(); setRenamingChatId(chat.id); setRenameValue(chat.title); }}
+                      >✏️</button>
+                      <button
+                        type="button"
+                        className="text-xs text-red-400 hover:text-red-200 p-1"
+                        title="Delete"
+                        onClick={e => { e.stopPropagation(); handleDeleteChat(chat.id); }}
+                      >🗑️</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 
