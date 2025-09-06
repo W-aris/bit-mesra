@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import AppLayout from "@/components/layout/AppLayout";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,6 +32,7 @@ export default function RootLayout({
         <AppLayout>
           {children}
         </AppLayout>
+        <Toaster richColors position="top-center" />
       </body>
     </html>
   );

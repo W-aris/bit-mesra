@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
 import { 
   Users, 
   Search, 
@@ -79,15 +80,12 @@ export default function Friends() {
   const [friendEmail, setFriendEmail] = useState('');
   const [friendPhone, setFriendPhone] = useState('');
   const [searchResults, setSearchResults] = useState<Friend[]>([]);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
   // Dropdown and removal state
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [showRemoveDialog, setShowRemoveDialog] = useState(false);
   const [friendToRemove, setFriendToRemove] = useState<Friend | null>(null);
   const [removing, setRemoving] = useState(false);
-  const [removalSuccess, setRemovalSuccess] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Check authentication on component mount
@@ -153,12 +151,12 @@ export default function Friends() {
         })));
       } else {
         console.error('Friends API error:', data);
-        setError(data.error || 'Failed to load friends');
+        toast.error(data.error || 'Failed to load friends');
         setFriends([]); // Set empty array as fallback
       }
     } catch (error) {
       console.error('Error loading friends:', error);
-      setError('Failed to load friends');
+      toast.error('Failed to load friends');
       setFriends([]); // Set empty array as fallback
     } finally {
       setLoading(false);
@@ -186,14 +184,12 @@ export default function Friends() {
 
   const handleAddFriend = async () => {
     if (!friendEmail && !friendPhone) {
-      setError('Either email or phone number is required');
+      toast.error('Either email or phone number is required');
       return;
     }
 
     try {
       setLoading(true);
-      setError('');
-      setSuccess('');
 
       const response = await fetch('/api/friends/add', {
         method: 'POST',
@@ -210,7 +206,7 @@ export default function Friends() {
       const result = await response.json();
 
       if (response.ok) {
-        setSuccess('Friend added successfully!');
+        toast.success('Friend added successfully!');
         setFriendEmail('');
         setFriendPhone('');
         setShowAddForm(false);
@@ -222,11 +218,11 @@ export default function Friends() {
           await loadBalances();
         }, 100);
       } else {
-        setError(result.error || 'Failed to add friend');
+        toast.error(result.error || 'Failed to add friend');
       }
     } catch (error) {
       console.error('Error adding friend:', error);
-      setError('Failed to add friend. Please try again.');
+      toast.error('Failed to add friend. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -255,7 +251,6 @@ export default function Friends() {
 
     try {
       setRemoving(true);
-      setError('');
 
       const response = await fetch('/api/friends', {
         method: 'DELETE',
@@ -271,7 +266,9 @@ export default function Friends() {
       const result = await response.json();
 
       if (response.ok) {
-        setRemovalSuccess(`${friendToRemove.name} has been removed from your friends list`);
+        toast.error(`${friendToRemove.name} has been removed from your friends list`, {
+          description: 'Friend successfully removed'
+        });
         setShowRemoveDialog(false);
         setFriendToRemove(null);
         setOpenDropdown(null);
@@ -283,11 +280,11 @@ export default function Friends() {
           await loadBalances();
         }, 100);
       } else {
-        setError(result.error || 'Failed to remove friend');
+        toast.error(result.error || 'Failed to remove friend');
       }
     } catch (error) {
       console.error('Error removing friend:', error);
-      setError('Failed to remove friend. Please try again.');
+      toast.error('Failed to remove friend. Please try again.');
     } finally {
       setRemoving(false);
     }
@@ -300,7 +297,9 @@ export default function Friends() {
     
     if (owedAmount > 0) {
       // Friend owes money, show warning
-      setError(`Cannot remove ${friend.name}. They owe you $${owedAmount.toFixed(2)}. Please settle the balance first before removing them as a friend.`);
+      toast.error(`Cannot remove ${friend.name}`, {
+        description: `They owe you $${owedAmount.toFixed(2)}. Please settle the balance first before removing them as a friend.`
+      });
       setOpenDropdown(null);
       return;
     }
@@ -416,66 +415,6 @@ export default function Friends() {
           </div>
         </motion.div>
 
-        {/* Error/Success Messages */}
-        <AnimatePresence>
-          {error && (
-            <motion.div 
-              className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl mb-6 flex items-center gap-3"
-              initial={{ opacity: 0, scale: 0.95, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              transition={{ duration: 0.3 }}
-            >
-              <AlertCircle className="h-5 w-5 text-red-500" />
-              <span className="font-medium">{error}</span>
-              <button 
-                onClick={() => setError('')}
-                className="ml-auto text-red-500 hover:text-red-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </motion.div>
-          )}
-          
-          {success && (
-            <motion.div 
-              className="bg-green-50 border border-green-200 text-green-700 px-6 py-4 rounded-xl mb-6 flex items-center gap-3"
-              initial={{ opacity: 0, scale: 0.95, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Check className="h-5 w-5 text-green-500" />
-              <span className="font-medium">{success}</span>
-              <button 
-                onClick={() => setSuccess('')}
-                className="ml-auto text-green-500 hover:text-green-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </motion.div>
-          )}
-
-          {removalSuccess && (
-            <motion.div 
-              className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl mb-6 flex items-center gap-3"
-              initial={{ opacity: 0, scale: 0.95, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              transition={{ duration: 0.3 }}
-            >
-              <UserMinus className="h-5 w-5 text-red-500" />
-              <span className="font-medium">{removalSuccess}</span>
-              <button 
-                onClick={() => setRemovalSuccess('')}
-                className="ml-auto text-red-500 hover:text-red-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Add Friend Form */}
         <AnimatePresence>
           {showAddForm && (
@@ -566,9 +505,6 @@ export default function Friends() {
                     variant="outline"
                     onClick={() => {
                       setShowAddForm(false);
-                      setError('');
-                      setSuccess('');
-                      setRemovalSuccess('');
                       setFriendEmail('');
                       setFriendPhone('');
                     }}
@@ -800,8 +736,6 @@ export default function Friends() {
               onClick={() => {
                 setShowRemoveDialog(false);
                 setFriendToRemove(null);
-                setError('');
-                setRemovalSuccess('');
               }}
               disabled={removing}
             >
