@@ -121,6 +121,16 @@ export const cacheKeys = {
   analytics: (userId: string, type: string, timeframe: string, category?: string, subcategory?: string) => 
     `analytics:${userId}:${type}:${timeframe}:${category || 'all'}:${subcategory || 'all'}`,
   
+  // Custom analytics report cache keys
+  customAnalytics: (userId: string, reportType: string, filters: string) => 
+    `custom_analytics:${userId}:${reportType}:${filters}`,
+  
+  // Analytics preferences cache keys
+  analyticsPreferences: (userId: string) => `analytics_prefs:${userId}`,
+  
+  // AI insights cache keys
+  aiInsights: (userId: string, context: string) => `ai_insights:${userId}:${context}`,
+  
   // Expense cache keys
   expenses: (userId: string) => `expenses:${userId}`,
   expenseHistory: (userId: string, timeframe: string, category?: string | null, friendId?: string | null, limit?: number) => 
@@ -172,7 +182,28 @@ export const invalidateCache = {
   // Invalidate analytics cache
   analytics: async (userId: string) => {
     console.log(`🗑️ [CACHE INVALIDATION] Analytics cache invalidation requested for: ${userId}`);
-    // Note: Pattern delete may not work on free tier
+    // Clear standard analytics cache
+    await cache.del(`analytics:${userId}:total_spent:this_month:all:all`);
+    await cache.del(`analytics:${userId}:category_breakdown:this_month:all:all`);
+    await cache.del(`analytics:${userId}:friend_expenses:this_month:all:all`);
+    await cache.del(`analytics:${userId}:monthly_comparison:this_month:all:all`);
+    
+    // Clear custom analytics and preferences
+    await cache.del(`analytics_prefs:${userId}`);
+    console.log(`✅ [CACHE INVALIDATION] Analytics cache cleared for: ${userId}`);
+  },
+  
+  // Invalidate custom analytics cache
+  customAnalytics: async (userId: string) => {
+    console.log(`🗑️ [CACHE INVALIDATION] Custom analytics cache invalidation for: ${userId}`);
+    // Note: Pattern delete may not work on free tier, but we log the attempt
+    await cache.deletePattern(`custom_analytics:${userId}:*`);
+  },
+  
+  // Invalidate AI insights cache
+  aiInsights: async (userId: string) => {
+    console.log(`🗑️ [CACHE INVALIDATION] AI insights cache invalidation for: ${userId}`);
+    await cache.deletePattern(`ai_insights:${userId}:*`);
   },
   
   // Invalidate expenses cache
@@ -216,6 +247,9 @@ export const invalidateCache = {
       invalidateCache.balances(userId),
       invalidateCache.notifications(userId),
       invalidateCache.dashboard(userId),
+      invalidateCache.analytics(userId),
+      invalidateCache.customAnalytics(userId),
+      invalidateCache.aiInsights(userId),
     ]);
     console.log(`✅ [CACHE INVALIDATION] All cache cleared for user: ${userId}`);
   }

@@ -1,9 +1,13 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import ReactMarkdown from 'react-markdown';
-import { AnalyticsDisplay } from '../../components/analytics/AnalyticsDisplay';
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import { AnalyticsDisplay } from "../../components/analytics/AnalyticsDisplay";
+import { v4 as uuidv4 } from "uuid";
+import { ExpenseConfirmation } from "@/components/chats/ConfirmationMessage";
+import { EnhancedMessage, TypingIndicator } from '@/components/chats/EnhancedMessages';
+
 
 // Web Speech API types
 declare global {
@@ -44,7 +48,7 @@ interface Friend {
 
 interface ChatMessage {
   id: string;
-  type: 'user' | 'bot' | 'confirmation';
+  type: "user" | "bot" | "confirmation";
   content: string;
   timestamp: Date;
   data?: any;
@@ -81,54 +85,60 @@ export default function ChatPage() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [pendingConfirmation, setPendingConfirmation] = useState<any>(null);
   const [isProcessingBill, setIsProcessingBill] = useState(false);
-  
+
   // Autocomplete states
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [friendSuggestions, setFriendSuggestions] = useState<Friend[]>([]);
   const [cursorPosition, setCursorPosition] = useState(0);
-  const [currentWord, setCurrentWord] = useState('');
+  const [currentWord, setCurrentWord] = useState("");
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
-  
+
   // Voice functionality state
   const [isRecording, setIsRecording] = useState(false);
   const [isVoiceEnabled, setIsVoiceEnabled] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
-  const [recognition, setRecognition] = useState<SpeechRecognition | null>(null);
-  const [currentSpeech, setCurrentSpeech] = useState<SpeechSynthesisUtterance | null>(null);
-  
+  const [recognition, setRecognition] = useState<SpeechRecognition | null>(
+    null
+  );
+  const [currentSpeech, setCurrentSpeech] =
+    useState<SpeechSynthesisUtterance | null>(null);
+
   const router = useRouter();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [chatList, setChatList] = useState<any[]>([]);
 
   // Check authentication on component mount
   useEffect(() => {
     // Only run on client side
-    if (typeof window === 'undefined') return;
-    
-    const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('user');
-    
+    if (typeof window === "undefined") return;
+
+    const token = localStorage.getItem("token");
+    const userData = localStorage.getItem("user");
+
     if (!token || !userData) {
-      router.push('/signin');
+      router.push("/signin");
       return;
     }
-    
+
     try {
       const parsedUser = JSON.parse(userData);
       setUser(parsedUser);
       setIsLoading(false);
-      
+
       // Add welcome message
-      setMessages([{
-        id: '1',
-        type: 'bot',
-        content: `Hi ${parsedUser.name}! 👋 I'm your AI expense splitting assistant. 
+      setMessages([
+        {
+          id: "1",
+          type: "bot",
+          content: `Hi ${parsedUser.name}! 👋 I'm your AI expense splitting assistant. 
 
 💬 **How to use me:**
 • Just type naturally: "Split $50 for dinner with John and Mary"
@@ -142,124 +152,138 @@ export default function ChatPage() {
 • "Dinner at pizza place cost $80, split with my roommates"
 
 Try it now! What expense would you like to split?`,
-        timestamp: new Date()
-      }]);
+          timestamp: new Date(),
+        },
+      ]);
     } catch (error) {
-      console.error('Error parsing user data:', error);
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+      console.error("Error parsing user data:", error);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
       }
-      router.push('/signin');
+      router.push("/signin");
     }
   }, [router]);
 
   // Check voice feature compatibility
   const isVoiceSupported = () => {
-    if (typeof window === 'undefined') return false;
-    const hasSpeechRecognition = 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
-    const hasSpeechSynthesis = 'speechSynthesis' in window;
+    if (typeof window === "undefined") return false;
+    const hasSpeechRecognition =
+      "SpeechRecognition" in window || "webkitSpeechRecognition" in window;
+    const hasSpeechSynthesis = "speechSynthesis" in window;
     return hasSpeechRecognition && hasSpeechSynthesis;
   };
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   // Initialize voice recognition
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (typeof window !== "undefined") {
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
         recognition.continuous = false;
         recognition.interimResults = false;
-        recognition.lang = 'en-US';
-        
+        recognition.lang = "en-US";
+
         recognition.onresult = (event: any) => {
           const transcript = event.results[0][0].transcript;
           setInputValue(transcript);
           setIsRecording(false);
         };
-        
+
         recognition.onerror = (event: any) => {
-          console.error('Speech recognition error:', event.error);
+          console.error("Speech recognition error:", event.error);
           setIsRecording(false);
         };
-        
+
         recognition.onend = () => {
           setIsRecording(false);
         };
-        
+
         setRecognition(recognition);
       } else {
         setIsVoiceEnabled(false);
-        console.warn('Speech recognition not supported in this browser');
+        console.warn("Speech recognition not supported in this browser");
       }
     }
   }, []);
 
   // Search friends for autocomplete
-  const searchFriends = useCallback(async (query: string) => {
-    if (!user || !query.trim() || query.length < 2) {
-      setFriendSuggestions([]);
-      setShowSuggestions(false);
-      setSelectedSuggestionIndex(-1);
-      return;
-    }
+  const searchFriends = useCallback(
+    async (query: string) => {
+      if (!user || !query.trim() || query.length < 2) {
+        setFriendSuggestions([]);
+        setShowSuggestions(false);
+        setSelectedSuggestionIndex(-1);
+        return;
+      }
 
-    try {
-      const response = await fetch(`/api/friends/search?userId=${user.id}&query=${encodeURIComponent(query)}`);
-      if (response.ok) {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          const data = await response.json();
-          setFriendSuggestions(data.friends || []);
-          setShowSuggestions(data.friends?.length > 0);
-          setSelectedSuggestionIndex(-1); // Reset selection
+      try {
+        const response = await fetch(
+          `/api/friends/search?userId=${user.id}&query=${encodeURIComponent(
+            query
+          )}`
+        );
+        if (response.ok) {
+          const contentType = response.headers.get("content-type");
+          if (contentType && contentType.includes("application/json")) {
+            const data = await response.json();
+            setFriendSuggestions(data.friends || []);
+            setShowSuggestions(data.friends?.length > 0);
+            setSelectedSuggestionIndex(-1); // Reset selection
+          } else {
+            console.error("Non-JSON response from friends search API");
+            setShowSuggestions(false);
+            setSelectedSuggestionIndex(-1);
+          }
         } else {
-          console.error('Non-JSON response from friends search API');
+          console.error(
+            "Friends search API error:",
+            response.status,
+            response.statusText
+          );
           setShowSuggestions(false);
           setSelectedSuggestionIndex(-1);
         }
-      } else {
-        console.error('Friends search API error:', response.status, response.statusText);
+      } catch (error) {
+        console.error("Error searching friends:", error);
         setShowSuggestions(false);
         setSelectedSuggestionIndex(-1);
       }
-    } catch (error) {
-      console.error('Error searching friends:', error);
-      setShowSuggestions(false);
-      setSelectedSuggestionIndex(-1);
-    }
-  }, [user]);
+    },
+    [user]
+  );
 
   // Handle input changes and detect when user is typing a name
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     const position = e.target.selectionStart;
-    
+
     setInputValue(value);
     setCursorPosition(position);
 
     // Find the current word being typed
     const textBeforeCursor = value.substring(0, position);
     const words = textBeforeCursor.split(/\s+/);
-    const currentWord = words[words.length - 1] || '';
-    
+    const currentWord = words[words.length - 1] || "";
+
     setCurrentWord(currentWord);
 
     // Trigger friend search if the word looks like a name (starts with capital or has @ symbol)
     // Also trigger on words after "with", "and", or common splitting phrases
-    const triggerWords = ['with', 'and', 'split', 'share', 'divide'];
+    const triggerWords = ["with", "and", "split", "share", "divide"];
     const textLower = textBeforeCursor.toLowerCase();
-    const shouldTrigger = currentWord.length >= 2 && (
-      /^[A-Z]/.test(currentWord) || 
-      currentWord.includes('@') ||
-      triggerWords.some(word => textLower.includes(word + ' ')) ||
-      /\b(with|and)\s+\w*$/i.test(textBeforeCursor)
-    );
+    const shouldTrigger =
+      currentWord.length >= 2 &&
+      (/^[A-Z]/.test(currentWord) ||
+        currentWord.includes("@") ||
+        triggerWords.some((word) => textLower.includes(word + " ")) ||
+        /\b(with|and)\s+\w*$/i.test(textBeforeCursor));
 
     if (shouldTrigger) {
       searchFriends(currentWord);
@@ -274,19 +298,19 @@ Try it now! What expense would you like to split?`,
     const textBeforeCursor = inputValue.substring(0, cursorPosition);
     const textAfterCursor = inputValue.substring(cursorPosition);
     const words = textBeforeCursor.split(/\s+/);
-    
+
     // Replace the current word with the friend's name
     words[words.length - 1] = friend.name;
-    const newText = words.join(' ') + ' ' + textAfterCursor;
-    
+    const newText = words.join(" ") + " " + textAfterCursor;
+
     setInputValue(newText);
     setShowSuggestions(false);
     setSelectedSuggestionIndex(-1);
-    
+
     // Focus back on input and set cursor position
     setTimeout(() => {
       if (inputRef.current) {
-        const newPosition = words.join(' ').length + 1;
+        const newPosition = words.join(" ").length + 1;
         inputRef.current.focus();
         inputRef.current.setSelectionRange(newPosition, newPosition);
       }
@@ -294,107 +318,146 @@ Try it now! What expense would you like to split?`,
   };
 
   // Handle bill upload
-  const handleBillUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBillUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     if (!file || !user) return;
 
     setIsProcessingBill(true);
-    
+
     // Add processing message
-    addBotMessage(`📄 Processing your bill: **${file.name}**\n\n⏳ I'm analyzing the receipt and extracting expense details. This may take a few seconds...`);
+    addBotMessage(
+      `📄 Processing your bill: **${file.name}**\n\n⏳ I'm analyzing the receipt and extracting expense details. This may take a few seconds...`
+    );
 
     try {
       const formData = new FormData();
-      formData.append('file', file);
-      formData.append('userId', user.id);
+      formData.append("file", file);
+      formData.append("userId", user.id);
 
-      const response = await fetch('/api/ocr/upload', {
-        method: 'POST',
-        body: formData
+      const response = await fetch("/api/ocr/upload", {
+        method: "POST",
+        body: formData,
       });
 
-      if (!response.ok) throw new Error('Upload failed');
+      if (!response.ok) throw new Error("Upload failed");
 
       const data = await response.json();
-      
+
       // Handle duplicate bills
       if (data.isDuplicate) {
         addBotMessage(
-          `🔍 **Duplicate Bill Detected!**\n\n📄 **Bill Details:**\n• Merchant: ${data.billData.merchantName || 'Unknown'}\n• Amount: $${data.billData.totalAmount || 0}\n• Original Upload: ${data.existingBill?.filename || 'N/A'}\n\n💡 **This bill has already been uploaded before.** You can still create a new expense split if needed.\n\n💬 **Ready to split?** Type something like:\n"Split this $${data.billData.totalAmount || 0} expense with [friend names]"`,
+          `🔍 **Duplicate Bill Detected!**\n\n📄 **Bill Details:**\n• Merchant: ${
+            data.billData.merchantName || "Unknown"
+          }\n• Amount: $${data.billData.totalAmount || 0}\n• Original Upload: ${
+            data.existingBill?.filename || "N/A"
+          }\n\n💡 **This bill has already been uploaded before.** You can still create a new expense split if needed.\n\n💬 **Ready to split?** Type something like:\n"Split this $${
+            data.billData.totalAmount || 0
+          } expense with [friend names]"`,
           undefined,
           {
             billId: data.billId,
-            billData: data.billData
+            billData: data.billData,
           }
         );
-        
+
         // Auto-suggest splitting with duplicate warning
         setTimeout(() => {
-          setInputValue(`Split this $${data.billData.totalAmount || 0} expense from ${data.billData.merchantName || 'this merchant'} with `);
+          setInputValue(
+            `Split this $${data.billData.totalAmount || 0} expense from ${
+              data.billData.merchantName || "this merchant"
+            } with `
+          );
           if (inputRef.current) {
             inputRef.current.focus();
             const length = inputRef.current.value.length;
             inputRef.current.setSelectionRange(length, length);
           }
         }, 1000);
-        
+
         return;
       }
-      
+
       // Handle similar bills
       if (data.isSimilar) {
         addBotMessage(
-          `⚠️ **Similar Bill Found!**\n\n📄 **Bill Details:**\n• Merchant: ${data.billData.merchantName || 'Unknown'}\n• Amount: $${data.billData.totalAmount || 0}\n• Similar Bill: ${data.similarBill?.filename || 'N/A'}\n\n💡 **A similar bill was found within the last 7 days.** This might be the same expense. Using the existing bill to avoid duplicates.\n\n💬 **Ready to split?** Type something like:\n"Split this $${data.billData.totalAmount || 0} expense with [friend names]"`,
+          `⚠️ **Similar Bill Found!**\n\n📄 **Bill Details:**\n• Merchant: ${
+            data.billData.merchantName || "Unknown"
+          }\n• Amount: $${data.billData.totalAmount || 0}\n• Similar Bill: ${
+            data.similarBill?.filename || "N/A"
+          }\n\n💡 **A similar bill was found within the last 7 days.** This might be the same expense. Using the existing bill to avoid duplicates.\n\n💬 **Ready to split?** Type something like:\n"Split this $${
+            data.billData.totalAmount || 0
+          } expense with [friend names]"`,
           undefined,
           {
             billId: data.billId,
-            billData: data.billData
+            billData: data.billData,
           }
         );
-        
+
         // Auto-suggest splitting with similar warning
         setTimeout(() => {
-          setInputValue(`Split this $${data.billData.totalAmount || 0} expense from ${data.billData.merchantName || 'this merchant'} with `);
+          setInputValue(
+            `Split this $${data.billData.totalAmount || 0} expense from ${
+              data.billData.merchantName || "this merchant"
+            } with `
+          );
           if (inputRef.current) {
             inputRef.current.focus();
             const length = inputRef.current.value.length;
             inputRef.current.setSelectionRange(length, length);
           }
         }, 1000);
-        
+
         return;
       }
-      
+
       // Create expense details message for new bills
       addBotMessage(
-        `✅ **Bill processed successfully!**\n\n📋 **Expense Details:**\n• Merchant: ${data.billData.merchantName || 'Unknown'}\n• Total Amount: $${data.billData.totalAmount || 0}\n• Date: ${data.billData.date || 'Not specified'}\n• Items: ${data.billData.items?.length || 0} items found\n• Confidence: ${Math.round((data.confidence || 0) * 100)}%\n\n💬 **Ready to split?** Just type something like:\n"Split this $${data.billData.totalAmount || 0} expense with [friend names]"`,
+        `✅ **Bill processed successfully!**\n\n📋 **Expense Details:**\n• Merchant: ${
+          data.billData.merchantName || "Unknown"
+        }\n• Total Amount: $${data.billData.totalAmount || 0}\n• Date: ${
+          data.billData.date || "Not specified"
+        }\n• Items: ${
+          data.billData.items?.length || 0
+        } items found\n• Confidence: ${Math.round(
+          (data.confidence || 0) * 100
+        )}%\n\n💬 **Ready to split?** Just type something like:\n"Split this $${
+          data.billData.totalAmount || 0
+        } expense with [friend names]"`,
         undefined,
         {
           billId: data.billId,
-          billData: data.billData
+          billData: data.billData,
         }
       );
 
       // Auto-suggest splitting
       setTimeout(() => {
-        setInputValue(`Split this $${data.billData.totalAmount || 0} expense from ${data.billData.merchantName || 'this merchant'} with `);
+        setInputValue(
+          `Split this $${data.billData.totalAmount || 0} expense from ${
+            data.billData.merchantName || "this merchant"
+          } with `
+        );
         if (inputRef.current) {
           inputRef.current.focus();
           const length = inputRef.current.value.length;
           inputRef.current.setSelectionRange(length, length);
         }
       }, 1000);
-
     } catch (error) {
-      console.error('Bill upload error:', error);
-      
-      addBotMessage(`❌ **Failed to process bill**\n\nSorry, I couldn't process your receipt. Please try:\n• Using a clearer image\n• Making sure the text is readable\n• Uploading a different format (JPG, PNG, PDF)\n\nYou can also manually type the expense details instead!`);
+      console.error("Bill upload error:", error);
+
+      addBotMessage(
+        `❌ **Failed to process bill**\n\nSorry, I couldn't process your receipt. Please try:\n• Using a clearer image\n• Making sure the text is readable\n• Uploading a different format (JPG, PNG, PDF)\n\nYou can also manually type the expense details instead!`
+      );
     } finally {
       setIsProcessingBill(false);
-      
+
       // Reset file input
       if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+        fileInputRef.current.value = "";
       }
     }
   };
@@ -406,7 +469,7 @@ Try it now! What expense would you like to split?`,
       try {
         recognition.start();
       } catch (error) {
-        console.error('Failed to start recording:', error);
+        console.error("Failed to start recording:", error);
         setIsRecording(false);
       }
     }
@@ -420,39 +483,40 @@ Try it now! What expense would you like to split?`,
   };
 
   const speakText = (text: string) => {
-    if ('speechSynthesis' in window && !isMuted) {
+    if ("speechSynthesis" in window && !isMuted) {
       try {
         // Stop any current speech
         window.speechSynthesis.cancel();
-        
+
         // Clean the text for better speech
         const cleanText = text
-          .replace(/[💡📋•✅❌⚠️🔍]/g, '') // Remove emojis
-          .replace(/\*\*(.*?)\*\*/g, '$1') // Remove markdown bold
-          .replace(/\n/g, '. ') // Replace newlines with pauses
-          .replace(/\$\d+(\.\d{2})?/g, '$& dollars') // Make currency readable
+          .replace(/[💡📋•✅❌⚠️🔍]/g, "") // Remove emojis
+          .replace(/\*\*(.*?)\*\*/g, "$1") // Remove markdown bold
+          .replace(/\n/g, ". ") // Replace newlines with pauses
+          .replace(/\$\d+(\.\d{2})?/g, "$& dollars") // Make currency readable
           .trim();
-        
+
         // Don't attempt to speak empty text
         if (!cleanText) return;
-        
+
         const utterance = new SpeechSynthesisUtterance(cleanText);
         utterance.rate = 0.9;
         utterance.pitch = 1;
         utterance.volume = 0.8;
-        
+
         // Function to set voice after voices are loaded
         const setVoice = () => {
           try {
             const voices = window.speechSynthesis.getVoices();
-            
+
             if (voices.length > 0) {
-              const preferredVoice = voices.find(voice => 
-                voice.name.includes('Google') || 
-                voice.name.includes('Microsoft') || 
-                voice.lang.startsWith('en')
+              const preferredVoice = voices.find(
+                (voice) =>
+                  voice.name.includes("Google") ||
+                  voice.name.includes("Microsoft") ||
+                  voice.lang.startsWith("en")
               );
-              
+
               if (preferredVoice) {
                 utterance.voice = preferredVoice;
               } else {
@@ -460,11 +524,11 @@ Try it now! What expense would you like to split?`,
               }
             }
           } catch (voiceError) {
-            console.warn('Voice selection error:', voiceError);
+            console.warn("Voice selection error:", voiceError);
             // Continue without specific voice
           }
         };
-        
+
         // Set voice immediately if voices are available
         if (window.speechSynthesis.getVoices().length > 0) {
           setVoice();
@@ -473,49 +537,51 @@ Try it now! What expense would you like to split?`,
           const voicesTimeout = setTimeout(() => {
             window.speechSynthesis.onvoiceschanged = null;
           }, 3000);
-          
+
           window.speechSynthesis.onvoiceschanged = () => {
             clearTimeout(voicesTimeout);
             setVoice();
             window.speechSynthesis.onvoiceschanged = null;
           };
         }
-        
+
         utterance.onstart = () => {
           setCurrentSpeech(utterance);
         };
-        
+
         utterance.onend = () => {
           setCurrentSpeech(null);
         };
-        
+
         utterance.onerror = (event) => {
-          console.warn('Speech synthesis error:', event.error || 'Unknown error');
+          console.warn(
+            "Speech synthesis error:",
+            event.error || "Unknown error"
+          );
           setCurrentSpeech(null);
-          
+
           // Try to recover by clearing the speech queue
           try {
             window.speechSynthesis.cancel();
           } catch (cancelError) {
-            console.warn('Error cancelling speech:', cancelError);
+            console.warn("Error cancelling speech:", cancelError);
           }
         };
-        
+
         // Set current speech before starting
         setCurrentSpeech(utterance);
-        
+
         // Use a small delay to ensure proper initialization
         setTimeout(() => {
           try {
             window.speechSynthesis.speak(utterance);
           } catch (speakError) {
-            console.warn('Error starting speech:', speakError);
+            console.warn("Error starting speech:", speakError);
             setCurrentSpeech(null);
           }
         }, 100);
-        
       } catch (error) {
-        console.warn('Speech synthesis setup error:', error);
+        console.warn("Speech synthesis setup error:", error);
         setCurrentSpeech(null);
       }
     }
@@ -523,11 +589,11 @@ Try it now! What expense would you like to split?`,
 
   const stopSpeaking = () => {
     try {
-      if ('speechSynthesis' in window) {
+      if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     } catch (error) {
-      console.warn('Error stopping speech:', error);
+      console.warn("Error stopping speech:", error);
     } finally {
       setCurrentSpeech(null);
     }
@@ -544,19 +610,19 @@ Try it now! What expense would you like to split?`,
   const addBotMessage = (content: string, data?: any, metadata?: any) => {
     const botMessage: ChatMessage = {
       id: (Date.now() + 1).toString(),
-      type: 'bot',
+      type: "bot",
       content,
       timestamp: new Date(),
       ...(data && { data }),
-      ...(metadata && { metadata })
+      ...(metadata && { metadata }),
     };
-    setMessages(prev => [...prev, botMessage]);
-    
+    setMessages((prev) => [...prev, botMessage]);
+
     // Speak the message if not muted
     if (!isMuted) {
       setTimeout(() => speakText(content), 100); // Small delay to ensure message is rendered
     }
-    
+
     return botMessage;
   };
 
@@ -567,175 +633,219 @@ Try it now! What expense would you like to split?`,
 
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
-      type: 'user',
+      type: "user",
       content: inputValue.trim(),
-      timestamp: new Date()
+      timestamp: new Date(),
     };
 
-    setMessages(prev => [...prev, userMessage]);
-    setInputValue('');
+    setMessages((prev) => [...prev, userMessage]);
+    setInputValue("");
     setIsTyping(true);
     setShowSuggestions(false);
 
     try {
       // Get recent conversation history (last 10 messages for context)
-      const recentMessages = messages.slice(-10).map(msg => ({
+      const recentMessages = messages.slice(-10).map((msg) => ({
         type: msg.type,
         content: msg.content,
-        timestamp: msg.timestamp
+        timestamp: msg.timestamp,
       }));
 
-      const response = await fetch('/api/chat/enhanced', {
-        method: 'POST',
+      const response = await fetch("/api/chat/enhanced", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           message: userMessage.content,
           userId: user.id,
           conversationHistory: recentMessages,
-          pendingConfirmation: pendingConfirmation // Include any pending confirmation
+          pendingConfirmation: pendingConfirmation, // Include any pending confirmation
         }),
       });
 
       let data;
-      const contentType = response.headers.get('content-type');
-      
-      if (contentType && contentType.includes('application/json')) {
+      const contentType = response.headers.get("content-type");
+
+      if (contentType && contentType.includes("application/json")) {
         data = await response.json();
       } else {
         // Handle non-JSON responses (like HTML error pages)
         const textResponse = await response.text();
-        console.error('Non-JSON response from parse API:', textResponse);
-        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+        console.error("Non-JSON response from parse API:", textResponse);
+        throw new Error(
+          `Server returned ${response.status}: ${response.statusText}`
+        );
       }
 
       if (data.success) {
-        if (data.type === 'expense_split' && data.expense) {
+        if (data.type === "expense_split" && data.expense) {
           // Handle expense splitting
           const expense = data.expense as ParsedExpense;
-          
-          const confirmationContent = `💡 ${expense.reasoning || 'Expense splitting details'}\n\n📋 **Expense Details:**\n• Description: ${expense.description}\n• Amount: $${expense.totalAmount || expense.amount}\n• Category: ${expense.category}${expense.subcategory ? `\n• Subcategory: ${expense.subcategory}` : ''}\n• Splitting with: ${expense.splits?.map((s: any) => s.userName).join(', ') || expense.allParticipants?.map((p: any) => p.name).join(', ') || 'No participants'}\n\nDoes this look correct?`;
-          
+
+          const confirmationContent = `💡 ${
+            expense.reasoning || "Expense splitting details"
+          }\n\n📋 **Expense Details:**\n• Description: ${
+            expense.description
+          }\n• Amount: $${expense.totalAmount || expense.amount}\n• Category: ${
+            expense.category
+          }${
+            expense.subcategory ? `\n• Subcategory: ${expense.subcategory}` : ""
+          }\n• Splitting with: ${
+            expense.splits?.map((s: any) => s.userName).join(", ") ||
+            expense.allParticipants?.map((p: any) => p.name).join(", ") ||
+            "No participants"
+          }\n\nDoes this look correct?`;
+
           const confirmationMessage: ChatMessage = {
             id: (Date.now() + 1).toString(),
-            type: 'confirmation',
+            type: "confirmation",
             content: confirmationContent,
             timestamp: new Date(),
-            data: expense
+            data: expense,
           };
-          setMessages(prev => [...prev, confirmationMessage]);
+          setMessages((prev) => [...prev, confirmationMessage]);
           setPendingConfirmation(expense);
-          
+
           // Also speak the confirmation message
           if (!isMuted) {
             setTimeout(() => speakText(confirmationContent), 100);
           }
-          
-        } else if (data.type === 'analytics') {
+        } else if (data.type === "analytics") {
           // Handle analytics queries
           setIsTyping(true);
           try {
-            const analyticsResponse = await fetch(`/api/analytics?userId=${encodeURIComponent(user.id)}&type=${encodeURIComponent(data.data.type)}&timeframe=${encodeURIComponent(data.data.timeframe)}&category=${encodeURIComponent(data.data.category || '')}&subcategory=${encodeURIComponent(data.data.subcategory || '')}&friendId=${encodeURIComponent(data.data.friend || '')}`);
-            
+            const analyticsResponse = await fetch(
+              `/api/analytics?userId=${encodeURIComponent(
+                user.id
+              )}&type=${encodeURIComponent(
+                data.data.type
+              )}&timeframe=${encodeURIComponent(
+                data.data.timeframe
+              )}&category=${encodeURIComponent(
+                data.data.category || ""
+              )}&subcategory=${encodeURIComponent(
+                data.data.subcategory || ""
+              )}&friendId=${encodeURIComponent(data.data.friend || "")}`
+            );
+
             if (analyticsResponse.ok) {
               const analyticsData = await analyticsResponse.json();
-              
+
               let botContent = `📊 **${data.intent}**\n\n`;
-              
+
               switch (data.data.type) {
-                case 'total_spent':
-                  const timeframeText = data.data.timeframe ? data.data.timeframe.replace('_', ' ') : 'overall';
-                  
+                case "total_spent":
+                  const timeframeText = data.data.timeframe
+                    ? data.data.timeframe.replace("_", " ")
+                    : "overall";
+
                   // Simplified text content - just the essential info
                   botContent += `📊 **Spending Analysis**\n\n`;
                   botContent += `Here's your spending breakdown:`;
-                  
+
                   // Add the message with analytics data for visual display
-                  addBotMessage(
-                    botContent,
-                    undefined,
-                    {
-                      analyticsData: {
-                        total_spent: analyticsData.data.total_spent,
-                        category: data.data.category,
-                        subcategory: data.data.subcategory,
-                        timeframe: timeframeText
-                      }
-                    }
-                  );
+                  addBotMessage(botContent, undefined, {
+                    analyticsData: {
+                      total_spent: analyticsData.data.total_spent,
+                      category: data.data.category,
+                      subcategory: data.data.subcategory,
+                      timeframe: timeframeText,
+                    },
+                  });
                   return;
                   break;
-                case 'category_breakdown':
-                  const categoryTimeframe = data.data.timeframe ? data.data.timeframe.replace('_', ' ') : 'overall';
+                case "category_breakdown":
+                  const categoryTimeframe = data.data.timeframe
+                    ? data.data.timeframe.replace("_", " ")
+                    : "overall";
                   botContent += `📋 **Spending by category** (${categoryTimeframe}):\n\n`;
                   analyticsData.data.categories.forEach((cat: any) => {
-                    botContent += `• ${cat.category}: $${cat.amount.toFixed(2)} (${cat.count} expenses)\n`;
+                    botContent += `• ${cat.category}: $${cat.amount.toFixed(
+                      2
+                    )} (${cat.count} expenses)\n`;
                   });
                   break;
-                case 'friend_expenses':
-                  const friendTimeframe = data.data.timeframe ? data.data.timeframe.replace('_', ' ') : 'overall';
+                case "friend_expenses":
+                  const friendTimeframe = data.data.timeframe
+                    ? data.data.timeframe.replace("_", " ")
+                    : "overall";
                   botContent += `👥 **Expenses with friends** (${friendTimeframe}):\n\n`;
                   analyticsData.data.friend_expenses.forEach((friend: any) => {
-                    botContent += `• ${friend.friend_name}: $${friend.total_amount.toFixed(2)} (${friend.expense_count} expenses)\n`;
+                    botContent += `• ${
+                      friend.friend_name
+                    }: $${friend.total_amount.toFixed(2)} (${
+                      friend.expense_count
+                    } expenses)\n`;
                   });
                   break;
               }
-              
+
               addBotMessage(botContent);
             } else {
-              throw new Error('Analytics API error');
+              throw new Error("Analytics API error");
             }
           } catch (error) {
             const errorMessage: ChatMessage = {
               id: (Date.now() + 1).toString(),
-              type: 'bot',
+              type: "bot",
               content: `❌ Sorry, I had trouble getting your analytics data. Please try again.`,
-              timestamp: new Date()
+              timestamp: new Date(),
             };
-            setMessages(prev => [...prev, errorMessage]);
+            setMessages((prev) => [...prev, errorMessage]);
           } finally {
             setIsTyping(false);
           }
-          
-        } else if (data.type === 'expense_history') {
+        } else if (data.type === "expense_history") {
           // Handle expense history queries
           setIsTyping(true);
           try {
-            const historyResponse = await fetch(`/api/expenses/history?userId=${user.id}&timeframe=${data.data.timeframe}&category=${data.data.category || ''}&friendId=${data.data.friend || ''}&limit=${data.data.limit || 10}`);
+            const historyResponse = await fetch(
+              `/api/expenses/history?userId=${user.id}&timeframe=${
+                data.data.timeframe
+              }&category=${data.data.category || ""}&friendId=${
+                data.data.friend || ""
+              }&limit=${data.data.limit || 10}`
+            );
             if (historyResponse.ok) {
               const historyData = await historyResponse.json();
               let botContent = `📜 **${data.intent}**\n\n`;
-              
+
               if (historyData.expenses.length === 0) {
-                botContent += 'No expenses found for the specified criteria.';
+                botContent += "No expenses found for the specified criteria.";
               } else {
                 historyData.expenses.forEach((expense: any, index: number) => {
-                  const date = new Date(expense.created_at).toLocaleDateString();
-                  botContent += `${index + 1}. **${expense.description}** - $${expense.user_amount.toFixed(2)} (${date})\n`;
-                  botContent += `   Category: ${expense.category}, Total: $${expense.total_amount.toFixed(2)}\n\n`;
+                  const date = new Date(
+                    expense.created_at
+                  ).toLocaleDateString();
+                  botContent += `${index + 1}. **${
+                    expense.description
+                  }** - $${expense.user_amount.toFixed(2)} (${date})\n`;
+                  botContent += `   Category: ${
+                    expense.category
+                  }, Total: $${expense.total_amount.toFixed(2)}\n\n`;
                 });
               }
-              
+
               addBotMessage(botContent);
             } else {
-              throw new Error('Failed to fetch expense history');
+              throw new Error("Failed to fetch expense history");
             }
           } catch (error) {
-            addBotMessage('❌ Sorry, I had trouble getting your expense history. Please try again.');
+            addBotMessage(
+              "❌ Sorry, I had trouble getting your expense history. Please try again."
+            );
           } finally {
             setIsTyping(false);
           }
-          
         } else {
           // Handle general chat responses
           addBotMessage(data.message || data.intent);
         }
-        
-      } else if (data.error === 'friends_not_found') {
+      } else if (data.error === "friends_not_found") {
         // Handle friends not found with suggestions
         let botContent = `❌ ${data.message}\n\n`;
-        
+
         if (data.suggestions && data.suggestions.length > 0) {
           botContent += `💡 **Did you mean:**\n`;
           data.suggestions.forEach((suggestion: any) => {
@@ -745,27 +855,31 @@ Try it now! What expense would you like to split?`,
             });
           });
         }
-        
+
         if (data.availableFriends && data.availableFriends.length > 0) {
           botContent += `\n👥 **Your current friends:**\n`;
           data.availableFriends.slice(0, 5).forEach((friend: any) => {
             botContent += `   • ${friend.name} (${friend.email})\n`;
           });
           if (data.availableFriends.length > 5) {
-            botContent += `   ... and ${data.availableFriends.length - 5} more\n`;
+            botContent += `   ... and ${
+              data.availableFriends.length - 5
+            } more\n`;
           }
         }
-        
+
         botContent += `\n💭 **Tip:** Start typing a friend's name and I'll show suggestions!`;
-        
+
         addBotMessage(botContent);
-        
       } else {
-        addBotMessage(data.message || "I didn't understand that as an expense splitting request. Try something like 'Split $50 for dinner with John and Mary'");
+        addBotMessage(
+          data.message ||
+            "I didn't understand that as an expense splitting request. Try something like 'Split $50 for dinner with John and Mary'"
+        );
       }
     } catch (error) {
-      console.error('Error sending message:', error);
-      addBotMessage('Sorry, I encountered an error. Please try again.');
+      console.error("Error sending message:", error);
+      addBotMessage("Sorry, I encountered an error. Please try again.");
     } finally {
       setIsTyping(false);
     }
@@ -778,196 +892,241 @@ Try it now! What expense would you like to split?`,
     if (confirmed) {
       setIsTyping(true);
       try {
-        const response = await fetch('/api/expenses/create', {
-          method: 'POST',
+        const response = await fetch("/api/expenses/create", {
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             userId: user.id,
-            expense: pendingConfirmation
+            expense: pendingConfirmation,
           }),
         });
 
         let data;
-        const contentType = response.headers.get('content-type');
-        
-        if (contentType && contentType.includes('application/json')) {
+        const contentType = response.headers.get("content-type");
+
+        if (contentType && contentType.includes("application/json")) {
           data = await response.json();
         } else {
           // Handle non-JSON responses
           throw new Error(`Server returned ${response.status}`);
         }
-        
+
         if (response.ok && data.success) {
-          const successContent = `✅ Expense split successfully! Here's how it was divided:\n\n${data.splits.map((split: any) => 
-            `• ${split.userName}: $${split.amount} (${split.percentage}%)`
-          ).join('\n')}\n\n💾 The expense has been saved to your records.`;
-          
+          const successContent = `✅ Expense split successfully! Here's how it was divided:\n\n${data.splits
+  .map(
+    (split: any) =>
+      `• ${split.userName}: $${split.amount} (${split.percentage}%)`
+  )
+  .join("\n")}\n\n💾 The expense has been saved to your records.`;
+
           addBotMessage(successContent);
         } else {
           throw new Error(data.error);
         }
       } catch (error) {
-        console.error('Error creating expense:', error);
-        addBotMessage('Sorry, there was an error saving the expense. Please try again.');
+        console.error("Error creating expense:", error);
+        addBotMessage(
+          "Sorry, there was an error saving the expense. Please try again."
+        );
       } finally {
         setIsTyping(false);
       }
     } else {
-      addBotMessage('No problem! Feel free to try again with different details.');
+      addBotMessage(
+        "No problem! Feel free to try again with different details."
+      );
     }
-    
+
     setPendingConfirmation(null);
   };
 
-  // Show loading while checking authentication
-  if (isLoading) {
-    return (
-      <div className="h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-400">Loading...</p>
+  // Load chat list on user set
+  useEffect(() => {
+    if (!user) return;
+    const loadChatList = async () => {
+      try {
+        const res = await fetch(
+          `/api/chat/history?userId=${user.id}&list=true`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setChatList(data.chats || []);
+        }
+      } catch {}
+    };
+    loadChatList();
+  }, [user]);
+
+  // Load chat history for selected chatId
+  useEffect(() => {
+    if (!user) return;
+    if (!chatId) return;
+    const loadChat = async () => {
+      try {
+        const res = await fetch(
+          `/api/chat/history?userId=${user.id}&chatId=${chatId}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setMessages(
+            Array.isArray(data.history) && data.history.length > 0
+              ? data.history
+              : [
+                  {
+                    id: "1",
+                    type: "bot",
+                    content: `Hi ${user.name}! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
+                    timestamp: new Date(),
+                  },
+                ]
+          );
+        }
+      } catch {}
+    };
+    loadChat();
+  }, [user, chatId]);
+
+  // On first load, auto-select most recent chat or start new
+  useEffect(() => {
+    if (!user) return;
+    if (chatList.length > 0 && !chatId) {
+      setChatId(chatList[0].id);
+    } else if (chatList.length === 0 && !chatId) {
+      handleNewChat();
+    }
+  }, [chatList, user]);
+
+  // Save chat history when messages change
+  useEffect(() => {
+    if (!user || !chatId || messages.length === 0) return;
+    const saveChat = async () => {
+      await fetch("/api/chat/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user.id,
+          history: messages,
+          chatId,
+          title: messages[0]?.content?.slice(0, 40),
+        }),
+      });
+    };
+    saveChat();
+  }, [user, chatId, messages]);
+
+  // Start a new chat
+  const handleNewChat = () => {
+    const newId = uuidv4();
+    setChatId(newId);
+    setMessages([
+      {
+        id: "1",
+        type: "bot",
+        content: `Hi ${
+          user?.name || ""
+        }! 👋 I'm your AI expense splitting assistant.\n\n💬 **How to use me:**\n• Just type naturally: "Split $50 for dinner with John and Mary"\n• I'll understand amounts, categories, and friend names\n• Start typing a friend's name and I'll show suggestions\n• Use ↑↓ arrows to navigate suggestions, Enter to select\n\n🚀 **Examples:**\n• "I paid $25 for coffee with Sarah"\n• "Split the $120 Uber ride with John, Mike, and Lisa"\n• "Dinner at pizza place cost $80, split with my roommates"\n\nTry it now! What expense would you like to split?`,
+        timestamp: new Date(),
+      },
+    ]);
+  };
+
+  // Sidebar UI for chat list
+  // ...existing code...
+  return (
+    <div className="h-full flex flex-row bg-gray-900">
+      {/* Sidebar */}
+      <div className="w-64 bg-gray-800 border-r border-gray-700 flex flex-col p-4">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-lg font-bold text-white">Chats</span>
+          <button
+            onClick={handleNewChat}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm"
+            title="Start new chat"
+          >
+            + New
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto space-y-2">
+          {chatList.length === 0 && (
+            <div className="text-gray-400 text-sm">No previous chats</div>
+          )}
+          {chatList.map((chat) => (
+            <button
+              key={chat.id}
+              onClick={() => setChatId(chat.id)}
+              className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-200 ${
+                chatId === chat.id
+                  ? "bg-blue-700 text-white"
+                  : "bg-gray-700 text-gray-200 hover:bg-gray-600"
+              }`}
+            >
+              <div className="font-medium truncate">{chat.title}</div>
+              <div className="text-xs text-gray-400">
+                {new Date(chat.lastUpdated).toLocaleString()}
+              </div>
+            </button>
+          ))}
         </div>
       </div>
-    );
-  }
-
-  if (!user) {
-    return null; // Will be handled by the global layout
-  }
-
-  return (
-    <div className="h-full flex flex-col bg-gray-900">
-      {/* Chat Container */}
+      {/* Main Chat UI */}
       <div className="flex-1 flex flex-col">
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 max-w-4xl mx-auto w-full">
+        <div className="flex-1 overflow-y-auto p-6 space-y-4 max-w-4xl mx-auto w-full bg-gray-50 dark:bg-gray-900">
           {messages.length === 0 && (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center">
-                <div className="text-6xl mb-4">💬</div>
-                <h2 className="text-2xl font-bold text-white mb-2">What can I help with?</h2>
-                <p className="text-gray-400">Ask me anything about splitting expenses or managing your bills</p>
-              </div>
-            </div>
-          )}
-          
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              {message.type !== 'user' && (
-                <div className="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center mr-3 flex-shrink-0 mt-1">
-                  <span className="text-white text-sm font-bold">AI</span>
-                </div>
-              )}
-              
-              <div
-                className={`max-w-2xl px-4 py-3 rounded-2xl ${
-                  message.type === 'user'
-                    ? 'bg-blue-600 text-white ml-12'
-                    : message.type === 'confirmation'
-                    ? 'bg-yellow-600 text-white'
-                    : 'bg-gray-800 text-gray-100'
-                }`}
-              >
-                {message.type === 'user' ? (
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
-                ) : (
-                  <div className="text-sm leading-relaxed prose prose-invert prose-sm max-w-none">
-                    <ReactMarkdown
-                      components={{
-                        p: ({ children }) => <p className="mb-3 last:mb-0 text-gray-100">{children}</p>,
-                        strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-                        h1: ({ children }) => <h1 className="text-xl font-bold mb-4 text-white border-b border-gray-600 pb-2">{children}</h1>,
-                        h2: ({ children }) => <h2 className="text-lg font-bold mb-3 text-white">{children}</h2>,
-                        h3: ({ children }) => <h3 className="text-base font-bold mb-3 text-white">{children}</h3>,
-                        ul: ({ children }) => <ul className="list-disc list-inside mb-3 space-y-1">{children}</ul>,
-                        ol: ({ children }) => <ol className="list-decimal list-inside mb-3 space-y-1">{children}</ol>,
-                        li: ({ children }) => <li className="text-gray-100">{children}</li>,
-                        code: ({ children }) => <code className="bg-gray-700 px-2 py-1 rounded text-xs font-mono text-green-300">{children}</code>,
-                        pre: ({ children }) => <pre className="bg-gray-700 p-3 rounded-lg text-xs overflow-x-auto border border-gray-600">{children}</pre>,
-                        table: ({ children }) => (
-                          <div className="overflow-x-auto my-4">
-                            <table className="w-full border-collapse bg-gray-750 rounded-lg overflow-hidden shadow-lg">
-                              {children}
-                            </table>
-                          </div>
-                        ),
-                        thead: ({ children }) => <thead className="bg-gray-700">{children}</thead>,
-                        tbody: ({ children }) => <tbody>{children}</tbody>,
-                        tr: ({ children }) => <tr className="border-b border-gray-600 last:border-b-0">{children}</tr>,
-                        th: ({ children }) => <th className="px-4 py-3 text-left font-semibold text-white border-r border-gray-600 last:border-r-0">{children}</th>,
-                        td: ({ children }) => <td className="px-4 py-3 text-gray-100 border-r border-gray-600 last:border-r-0">{children}</td>,
-                        blockquote: ({ children }) => <blockquote className="border-l-4 border-blue-500 pl-4 my-3 italic text-gray-300">{children}</blockquote>,
-                      }}
-                    >
-                      {message.content}
-                    </ReactMarkdown>
-                  </div>
-                )}
+    <div className="flex items-center justify-center h-full">
+      <div className="text-center">
+        <div className="text-6xl mb-4">💬</div>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+          What can I help with?
+        </h2>
+        <p className="text-gray-600 dark:text-gray-400">
+          Ask me anything about splitting expenses or managing your bills
+        </p>
+      </div>
+    </div>
+  )}
 
-                {/* Analytics Display */}
-                {message.metadata?.analyticsData && (
-                  <div className="mt-4">
-                    <AnalyticsDisplay 
-                      data={message.metadata.analyticsData}
-                      showChart={false}
-                      chartType="pie"
-                    />
-                  </div>
-                )}
 
-                {message.type === 'confirmation' && (
-                  <div className="mt-4 flex gap-3">
-                    <button
-                      onClick={() => handleConfirmation(true)}
-                      className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition-all duration-200"
-                    >
-                      ✅ Confirm
-                    </button>
-                    <button
-                      onClick={() => handleConfirmation(false)}
-                      className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm transition-all duration-200"
-                    >
-                      ❌ Cancel
-                    </button>
-                  </div>
-                )}
-              </div>
-              
-              {message.type === 'user' && (
-                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center ml-3 flex-shrink-0 mt-1">
-                  <span className="text-white text-sm font-bold">{user.name.charAt(0).toUpperCase()}</span>
-                </div>
-              )}
-            </div>
-          ))}
-          
-          {isTyping && (
-            <div className="flex justify-start">
-              <div className="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-                <span className="text-white text-sm font-bold">AI</span>
-              </div>
-              <div className="bg-gray-800 text-gray-100 px-4 py-3 rounded-2xl">
-                <div className="flex space-x-1">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                </div>
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
+          {messages.map((message) => {
+            if (message.type === "confirmation") {
+      return (
+        <ExpenseConfirmation
+                    data={message.data}
+                    onConfirm={(confirmed) => handleConfirmation(confirmed)}
+                    onCancel={(confirmed) => handleConfirmation(confirmed)}
+                  />
+      );
+    }
+    return (
+      <EnhancedMessage
+        key={message.id}
+        message={message}
+        user={user}
+        onSpeak={speakText}
+        onStopSpeaking={stopSpeaking}
+        currentSpeech={currentSpeech}
+        isMuted={isMuted}
+      />
+    );
+  })}
+  {isTyping && <TypingIndicator />}
+  
+  <div ref={messagesEndRef} />
+  </div>
+  
+    
+
+                
+
+         
 
         {/* Input Area */}
         <div className="border-t border-gray-700 p-4 relative">
           {/* Friend Suggestions */}
           {showSuggestions && friendSuggestions.length > 0 && (
-            <div 
+            <div
               ref={suggestionsRef}
               className="absolute bottom-full left-4 right-4 bg-gray-800 border border-gray-600 rounded-lg shadow-2xl mb-3 max-h-48 overflow-y-auto z-10"
             >
@@ -979,9 +1138,9 @@ Try it now! What expense would you like to split?`,
                   key={friend.id}
                   onClick={() => selectFriend(friend)}
                   className={`w-full text-left px-4 py-3 border-b border-gray-700 last:border-b-0 transition-all duration-200 ${
-                    index === selectedSuggestionIndex 
-                      ? 'bg-gray-700' 
-                      : 'hover:bg-gray-700'
+                    index === selectedSuggestionIndex
+                      ? "bg-gray-700"
+                      : "hover:bg-gray-700"
                   }`}
                 >
                   <div className="flex items-center">
@@ -991,8 +1150,12 @@ Try it now! What expense would you like to split?`,
                       </span>
                     </div>
                     <div>
-                      <div className="font-medium text-white text-sm">{friend.name}</div>
-                      <div className="text-xs text-gray-400">{friend.email}</div>
+                      <div className="font-medium text-white text-sm">
+                        {friend.name}
+                      </div>
+                      <div className="text-xs text-gray-400">
+                        {friend.email}
+                      </div>
                     </div>
                   </div>
                 </button>
@@ -1006,13 +1169,30 @@ Try it now! What expense would you like to split?`,
             {isRecording && (
               <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
                 <div className="w-4 h-4 bg-red-500 rounded-full animate-pulse"></div>
-                <span className="text-red-700 font-medium">Listening... Speak now</span>
+                <span className="text-red-700 font-medium">
+                  Listening... Speak now
+                </span>
                 <div className="flex gap-1 ml-auto">
-                  <div className="w-1 h-8 bg-red-400 rounded animate-pulse" style={{animationDelay: '0ms'}}></div>
-                  <div className="w-1 h-6 bg-red-400 rounded animate-pulse" style={{animationDelay: '100ms'}}></div>
-                  <div className="w-1 h-10 bg-red-400 rounded animate-pulse" style={{animationDelay: '200ms'}}></div>
-                  <div className="w-1 h-4 bg-red-400 rounded animate-pulse" style={{animationDelay: '300ms'}}></div>
-                  <div className="w-1 h-7 bg-red-400 rounded animate-pulse" style={{animationDelay: '400ms'}}></div>
+                  <div
+                    className="w-1 h-8 bg-red-400 rounded animate-pulse"
+                    style={{ animationDelay: "0ms" }}
+                  ></div>
+                  <div
+                    className="w-1 h-6 bg-red-400 rounded animate-pulse"
+                    style={{ animationDelay: "100ms" }}
+                  ></div>
+                  <div
+                    className="w-1 h-10 bg-red-400 rounded animate-pulse"
+                    style={{ animationDelay: "200ms" }}
+                  ></div>
+                  <div
+                    className="w-1 h-4 bg-red-400 rounded animate-pulse"
+                    style={{ animationDelay: "300ms" }}
+                  ></div>
+                  <div
+                    className="w-1 h-7 bg-red-400 rounded animate-pulse"
+                    style={{ animationDelay: "400ms" }}
+                  ></div>
                 </div>
               </div>
             )}
@@ -1021,7 +1201,9 @@ Try it now! What expense would you like to split?`,
             {currentSpeech && (
               <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center gap-3">
                 <div className="w-4 h-4 bg-blue-500 rounded-full animate-pulse"></div>
-                <span className="text-blue-700 font-medium">🔊 AI is speaking...</span>
+                <span className="text-blue-700 font-medium">
+                  🔊 AI is speaking...
+                </span>
                 <button
                   onClick={stopSpeaking}
                   className="ml-auto px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-md transition-colors"
@@ -1030,26 +1212,43 @@ Try it now! What expense would you like to split?`,
                 </button>
               </div>
             )}
-            
+
             <div className="bg-gray-800 rounded-3xl border border-gray-600 shadow-lg">
-              <form onSubmit={handleSubmit} className="flex items-end p-4 gap-3">
+              <form
+                onSubmit={handleSubmit}
+                className="flex items-end p-4 gap-3"
+              >
                 {/* Media Upload Button */}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isProcessingBill || isTyping}
                   className={`flex-shrink-0 w-10 h-10 rounded-full transition-all duration-200 flex items-center justify-center ${
-                    isProcessingBill 
-                      ? 'bg-yellow-600 text-white cursor-not-allowed' 
-                      : 'bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white'
+                    isProcessingBill
+                      ? "bg-yellow-600 text-white cursor-not-allowed"
+                      : "bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
                   }`}
-                  title={isProcessingBill ? "Processing bill..." : "Upload bill/receipt"}
+                  title={
+                    isProcessingBill
+                      ? "Processing bill..."
+                      : "Upload bill/receipt"
+                  }
                 >
                   {isProcessingBill ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                   ) : (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"
+                      />
                     </svg>
                   )}
                 </button>
@@ -1065,40 +1264,46 @@ Try it now! What expense would you like to split?`,
                     rows={1}
                     disabled={isTyping}
                     style={{
-                      minHeight: '24px',
-                      maxHeight: '200px',
-                      height: 'auto'
+                      minHeight: "24px",
+                      maxHeight: "200px",
+                      height: "auto",
                     }}
                     onInput={(e) => {
                       const target = e.target as HTMLTextAreaElement;
-                      target.style.height = 'auto';
-                      target.style.height = Math.min(target.scrollHeight, 200) + 'px';
+                      target.style.height = "auto";
+                      target.style.height =
+                        Math.min(target.scrollHeight, 200) + "px";
                     }}
                     onKeyDown={(e) => {
                       if (showSuggestions && friendSuggestions.length > 0) {
-                        if (e.key === 'ArrowDown') {
+                        if (e.key === "ArrowDown") {
                           e.preventDefault();
-                          setSelectedSuggestionIndex(prev => 
+                          setSelectedSuggestionIndex((prev) =>
                             prev < friendSuggestions.length - 1 ? prev + 1 : 0
                           );
-                        } else if (e.key === 'ArrowUp') {
+                        } else if (e.key === "ArrowUp") {
                           e.preventDefault();
-                          setSelectedSuggestionIndex(prev => 
+                          setSelectedSuggestionIndex((prev) =>
                             prev > 0 ? prev - 1 : friendSuggestions.length - 1
                           );
-                        } else if (e.key === 'Enter' && selectedSuggestionIndex >= 0) {
+                        } else if (
+                          e.key === "Enter" &&
+                          selectedSuggestionIndex >= 0
+                        ) {
                           e.preventDefault();
-                          selectFriend(friendSuggestions[selectedSuggestionIndex]);
+                          selectFriend(
+                            friendSuggestions[selectedSuggestionIndex]
+                          );
                           return;
-                        } else if (e.key === 'Escape') {
+                        } else if (e.key === "Escape") {
                           e.preventDefault();
                           setShowSuggestions(false);
                           setSelectedSuggestionIndex(-1);
                           return;
                         }
                       }
-                      
-                      if (e.key === 'Enter' && !e.shiftKey) {
+
+                      if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
                         handleSubmit(e);
                       }
@@ -1113,24 +1318,40 @@ Try it now! What expense would you like to split?`,
                   disabled={isTyping || !isVoiceSupported()}
                   className={`flex-shrink-0 w-10 h-10 rounded-full transition-all duration-200 flex items-center justify-center ${
                     !isVoiceSupported()
-                      ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                      : isRecording 
-                      ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse' 
-                      : 'bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white'
-                  } ${isTyping ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      ? "bg-gray-800 text-gray-500 cursor-not-allowed"
+                      : isRecording
+                      ? "bg-red-600 hover:bg-red-700 text-white animate-pulse"
+                      : "bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
+                  } ${isTyping ? "opacity-50 cursor-not-allowed" : ""}`}
                   title={
-                    !isVoiceSupported() 
-                      ? "Voice input not supported in this browser" 
-                      : isRecording ? "Stop recording" : "Start voice input"
+                    !isVoiceSupported()
+                      ? "Voice input not supported in this browser"
+                      : isRecording
+                      ? "Stop recording"
+                      : "Start voice input"
                   }
                 >
                   {isRecording ? (
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <svg
+                      className="w-5 h-5"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
                       <rect x="6" y="6" width="12" height="12" rx="2" />
                     </svg>
                   ) : (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
+                      />
                     </svg>
                   )}
                 </button>
@@ -1142,25 +1363,52 @@ Try it now! What expense would you like to split?`,
                   disabled={!isVoiceSupported()}
                   className={`flex-shrink-0 w-10 h-10 rounded-full transition-all duration-200 flex items-center justify-center ${
                     !isVoiceSupported()
-                      ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                      : isMuted 
-                      ? 'bg-orange-600 hover:bg-orange-700 text-white' 
-                      : 'bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white'
+                      ? "bg-gray-800 text-gray-500 cursor-not-allowed"
+                      : isMuted
+                      ? "bg-orange-600 hover:bg-orange-700 text-white"
+                      : "bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
                   }`}
                   title={
-                    !isVoiceSupported() 
+                    !isVoiceSupported()
                       ? "Voice responses not supported in this browser"
-                      : isMuted ? "Unmute voice responses" : "Mute voice responses"
+                      : isMuted
+                      ? "Unmute voice responses"
+                      : "Mute voice responses"
                   }
                 >
                   {isMuted ? (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="m17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"
+                      />
                     </svg>
                   ) : (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
+                      />
                     </svg>
                   )}
                 </button>
@@ -1171,17 +1419,21 @@ Try it now! What expense would you like to split?`,
                   onClick={stopSpeaking}
                   disabled={!currentSpeech}
                   className={`flex-shrink-0 w-10 h-10 rounded-full transition-all duration-200 flex items-center justify-center ${
-                    currentSpeech 
-                      ? 'bg-red-600 hover:bg-red-700 text-white' 
-                      : 'bg-gray-700 opacity-50 cursor-not-allowed text-gray-400'
+                    currentSpeech
+                      ? "bg-red-600 hover:bg-red-700 text-white"
+                      : "bg-gray-700 opacity-50 cursor-not-allowed text-gray-400"
                   }`}
                   title={currentSpeech ? "Stop speaking" : "No speech active"}
                 >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <svg
+                    className="w-5 h-5"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
                     <rect x="6" y="6" width="12" height="12" rx="2" />
                   </svg>
                 </button>
-                
+
                 {/* Send Button */}
                 <button
                   type="submit"
@@ -1191,8 +1443,18 @@ Try it now! What expense would you like to split?`,
                   {isTyping ? (
                     <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
                   ) : (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+                      />
                     </svg>
                   )}
                 </button>
@@ -1201,7 +1463,7 @@ Try it now! What expense would you like to split?`,
           </div>
         </div>
       </div>
-      
+
       {/* Hidden File Input */}
       <input
         type="file"

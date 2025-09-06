@@ -1,15 +1,15 @@
 'use client';
 
-import React from 'react';
+import { motion } from 'framer-motion';
+import { BarChart3, Bell, CreditCard, Home, MessageSquare, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { Home, CreditCard, Users, MessageSquare, Bell } from 'lucide-react';
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Expenses', href: '/expenses', icon: CreditCard },
   { name: 'Groups', href: '/groups', icon: Users },
+  { name: 'Insights', href: '/insights', icon: BarChart3 },
   { name: 'Chat', href: '/chat', icon: MessageSquare },
   { name: 'Notifications', href: '/notifications', icon: Bell },
 ];
@@ -20,7 +20,7 @@ export function MainNav() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-t border-slate-200 md:top-0 md:bottom-auto md:border-t-0 md:border-b md:bg-white/90">
       <div className="max-w-screen-xl mx-auto">
-        <div className="flex items-center justify-around md:justify-center md:gap-8">
+        <div className="flex items-center justify-around md:justify-center md:gap-6 px-2 md:px-0">
           {navItems.map((item) => {
             const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
             const Icon = item.icon;
@@ -29,12 +29,12 @@ export function MainNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex flex-col items-center p-2 md:p-4 group ${
+                className={`relative flex flex-col items-center p-1.5 md:p-4 group min-w-0 flex-1 md:flex-none ${
                   isActive ? 'text-blue-600' : 'text-slate-600'
                 }`}
               >
                 <div className="relative">
-                  <Icon className={`w-5 h-5 md:w-5 md:h-5 transition-colors ${
+                  <Icon className={`w-4 h-4 md:w-5 md:h-5 transition-colors ${
                     isActive ? 'text-blue-600' : 'text-slate-600 group-hover:text-blue-500'
                   }`} />
                   
@@ -47,7 +47,7 @@ export function MainNav() {
                   )}
                 </div>
                 
-                <span className={`text-xs md:text-sm transition-colors ${
+                <span className={`text-xs md:text-sm transition-colors truncate max-w-full ${
                   isActive ? 'font-medium text-blue-600' : 'font-normal text-slate-600 group-hover:text-blue-500'
                 }`}>
                   {item.name}
