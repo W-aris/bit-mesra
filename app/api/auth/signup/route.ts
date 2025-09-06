@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { addUser, getUserByEmail, getUserByPhone } from '../../../../lib/database-functions';
-import { hashPassword, validateEmail, validatePhone, validatePassword, generateToken } from '../../../../lib/auth';
 import { v4 as uuidv4 } from 'uuid';
+import { generateToken, hashPassword, validateEmail, validatePassword, validatePhone } from '../../../../lib/auth';
+import { addUser, getUserByEmail, getUserByPhone } from '../../../../lib/database-functions';
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, phone, password, confirmPassword, role } = await request.json();
+    const body = await request.json();
+    console.log('Signup request body:', body);
+    
+    const { name, email, phone, password, confirmPassword, role } = body;
 
     // Validation
     if (!name || !email || !password || !confirmPassword) {
+      console.log('Missing required fields:', { name: !!name, email: !!email, password: !!password, confirmPassword: !!confirmPassword });
       return NextResponse.json({ 
         error: 'Name, email, password, and confirm password are required' 
       }, { status: 400 });
@@ -40,6 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const passwordValidation = validatePassword(password);
+    console.log('Password validation result:', passwordValidation);
     if (!passwordValidation.isValid) {
       return NextResponse.json({ 
         error: passwordValidation.message 

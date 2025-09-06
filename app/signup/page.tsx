@@ -51,8 +51,14 @@ export default function SignUpPage() {
 
     if (!formData.password) {
       newErrors.password = "Password is required";
-    } else if (formData.password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
+    } else if (formData.password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters";
+    } else if (!/(?=.*[a-z])/.test(formData.password)) {
+      newErrors.password = "Password must contain at least one lowercase letter";
+    } else if (!/(?=.*[A-Z])/.test(formData.password)) {
+      newErrors.password = "Password must contain at least one uppercase letter";
+    } else if (!/(?=.*\d)/.test(formData.password)) {
+      newErrors.password = "Password must contain at least one number";
     }
 
     if (!formData.confirmPassword) {
@@ -87,6 +93,7 @@ export default function SignUpPage() {
           name: formData.name.trim(),
           email: formData.email,
           password: formData.password,
+          confirmPassword: formData.confirmPassword,
           phone: formData.phone || undefined,
           role: formData.role,
         }),
@@ -102,10 +109,11 @@ export default function SignUpPage() {
         toast.success("Account created successfully! Welcome to ExpenseAI.");
         router.push("/dashboard");
       } else {
+        console.error('Signup failed:', data);
         setErrors({
-          general: data.message || "Sign up failed. Please try again.",
+          general: data.error || data.message || "Sign up failed. Please try again.",
         });
-        toast.error(data.message || "Sign up failed");
+        toast.error(data.error || data.message || "Sign up failed");
       }
     } catch (error) {
       console.error("Sign up error:", error);
@@ -450,6 +458,9 @@ export default function SignUpPage() {
               {errors.password && (
                 <p className="mt-1 text-sm text-red-600">{errors.password}</p>
               )}
+              <p className="mt-1 text-xs text-gray-500">
+                Password must be at least 8 characters with uppercase, lowercase, and number
+              </p>
             </div>
 
             {/* Confirm Password field */}
