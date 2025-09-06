@@ -1,18 +1,17 @@
-import React from "react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from "recharts";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion"; // ✅ import motion
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    Cell,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from "recharts";
 
 interface Transaction {
   id: string;
@@ -58,12 +57,16 @@ export default function SpendingCharts({ transactions, isLoading }: SpendingChar
     <div className="grid md:grid-cols-2 gap-6">
       {/* Spend by Category */}
       <motion.div
-        whileHover={{ scale: 1.03 }}
+        whileHover={{ 
+          scale: 1.03, 
+          y: -5,
+          boxShadow: "0 15px 35px rgba(0, 0, 0, 0.3)"
+        }}
         transition={{ type: "spring", stiffness: 300, damping: 15 }}
       >
-        <Card className="shadow-md border-0">
+        <Card className="shadow-lg hover:shadow-2xl border-0 bg-gray-800/80 backdrop-blur-lg border border-gray-700/50 hover:border-gray-600/70 transition-all duration-300">
           <CardContent className="p-6">
-            <h2 className="text-lg font-semibold mb-4">Spend by Category</h2>
+            <h2 className="text-lg font-semibold mb-4 text-white">Spend by Category</h2>
             <ResponsiveContainer width="100%" height={250}>
               <PieChart>
                 <Pie
@@ -78,7 +81,15 @@ export default function SpendingCharts({ transactions, isLoading }: SpendingChar
                     <Cell key={index} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#374151',
+                    border: 'none',
+                    borderRadius: '8px',
+                    color: '#ffffff',
+                    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.3)'
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
           </CardContent>
@@ -87,19 +98,31 @@ export default function SpendingCharts({ transactions, isLoading }: SpendingChar
 
       {/* Weekly Spend */}
       <motion.div
-        whileHover={{ scale: 1.03 }}
+        whileHover={{ 
+          scale: 1.03, 
+          y: -5,
+          boxShadow: "0 15px 35px rgba(0, 0, 0, 0.3)"
+        }}
         transition={{ type: "spring", stiffness: 300, damping: 15 }}
       >
-        <Card className="shadow-md border-0">
+        <Card className="shadow-lg hover:shadow-2xl border-0 bg-gray-800/80 backdrop-blur-lg border border-gray-700/50 hover:border-gray-600/70 transition-all duration-300">
           <CardContent className="p-6">
-            <h2 className="text-lg font-semibold mb-4">Weekly Spend</h2>
+            <h2 className="text-lg font-semibold mb-4 text-white">Weekly Spend</h2>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={weeklyData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="week" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#36A2EB" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#4B5563" />
+                <XAxis dataKey="week" tick={{ fill: '#9CA3AF' }} />
+                <YAxis tick={{ fill: '#9CA3AF' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#374151',
+                    border: 'none',
+                    borderRadius: '8px',
+                    color: '#ffffff',
+                    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.3)'
+                  }}
+                />
+                <Bar dataKey="value" fill="#8B5CF6" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

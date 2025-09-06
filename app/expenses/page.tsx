@@ -1,36 +1,32 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
-} from '@/components/ui/dialog';
-import { 
-  Plus, 
-  Search, 
-  Filter, 
-  Calendar, 
-  DollarSign, 
-  Users, 
-  TrendingUp,
-  TrendingDown,
-  Eye,
-  Receipt,
-  ArrowUpDown,
-  X
-} from 'lucide-react';
 import { motion } from 'framer-motion';
+import {
+    Calendar,
+    DollarSign,
+    Eye,
+    Plus,
+    Receipt,
+    Search,
+    TrendingDown,
+    TrendingUp,
+    Users
+} from 'lucide-react';
 import Link from 'next/link';
+import React, { useEffect, useState } from 'react';
 
 // Dollar Animation Component
 const DollarAnimation: React.FC<{ x: number; y: number; id: string }> = ({ x, y, id }) => (

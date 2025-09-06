@@ -1,46 +1,41 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
-import { 
-  Users, 
-  Search, 
-  Plus, 
-  Mail, 
-  Phone, 
-  UserPlus, 
-  ArrowLeft,
-  MessageCircle,
-  DollarSign,
-  MoreVertical,
-  X,
-  Check,
-  AlertCircle,
-  UserMinus,
-  Trash2,
-  Send,
-  Bell,
-  Eye,
-  TrendingUp,
-  TrendingDown,
-  Minus
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle 
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  AlertCircle,
+  Bell,
+  DollarSign,
+  Eye,
+  Mail,
+  MessageCircle,
+  Minus,
+  MoreVertical,
+  Phone,
+  Search,
+  Send,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  UserMinus,
+  UserPlus,
+  Users
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 interface Friend {
   id: string;
@@ -403,8 +398,51 @@ export default function Friends() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-400">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
+    <div className="relative bg-gradient-to-br from-gray-900 via-slate-900 to-gray-800 min-h-screen overflow-hidden">
+      {/* Animated Background Blobs */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <motion.div
+          animate={{
+            x: [0, 100, 0],
+            y: [0, -100, 0],
+            scale: [1, 1.2, 1],
+          }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+          className="absolute -top-10 -left-10 w-72 h-72 bg-gradient-to-r from-violet-600/20 to-purple-600/20 rounded-full blur-3xl mix-blend-lighten"
+        />
+        <motion.div
+          animate={{
+            x: [0, -150, 0],
+            y: [0, 100, 0],
+            scale: [1.2, 1, 1.2],
+          }}
+          transition={{
+            duration: 25,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+          className="absolute top-1/2 -right-10 w-96 h-96 bg-gradient-to-r from-blue-600/20 to-cyan-600/20 rounded-full blur-3xl mix-blend-lighten"
+        />
+        <motion.div
+          animate={{
+            x: [0, 80, 0],
+            y: [0, -80, 0],
+            scale: [1, 1.1, 1],
+          }}
+          transition={{
+            duration: 30,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+          className="absolute bottom-10 left-1/3 w-80 h-80 bg-gradient-to-r from-emerald-600/20 to-teal-600/20 rounded-full blur-3xl mix-blend-lighten"
+        />
+      </div>
+
+      <div className="relative container mx-auto px-4 py-8 max-w-7xl">
         {/* Header */}
         <motion.div 
           className="flex justify-between items-center mb-8"
@@ -413,14 +451,14 @@ export default function Friends() {
           transition={{ duration: 0.6 }}
         >
           <div className="flex items-center gap-4">
-            <div className="bg-gradient-to-r from-blue-500 to-indigo-500 p-3 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-r from-violet-500 to-purple-500 p-3 rounded-xl shadow-lg">
               <Users className="h-8 w-8 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+              <h1 className="text-4xl font-bold bg-gradient-to-r from-violet-400 via-purple-400 to-blue-400 bg-clip-text text-transparent">
                 Friends
               </h1>
-              <p className="text-slate-600 mt-1 text-lg">Manage your friends for expense splitting</p>
+              <p className="text-gray-400 mt-1 text-lg">Manage your friends for expense splitting</p>
             </div>
           </div>
           
@@ -430,9 +468,9 @@ export default function Friends() {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="bg-white/80 backdrop-blur-sm border border-white/30 rounded-full px-4 py-2 shadow-lg"
+              className="bg-gray-800/80 backdrop-blur-sm border border-gray-700/50 rounded-full px-4 py-2 shadow-lg"
             >
-              <div className="flex items-center gap-2 text-slate-700">
+              <div className="flex items-center gap-2 text-gray-300">
                 <Users className="h-4 w-4" />
                 <span className="font-semibold">{friends.length} Friend{friends.length === 1 ? '' : 's'}</span>
               </div>
@@ -442,18 +480,22 @@ export default function Friends() {
 
         {/* Search and Add Section */}
         <motion.div 
-          className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-xl border border-white/40 p-8 mb-8 relative overflow-hidden"
+          className="bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-xl border border-gray-700/50 hover:border-gray-600/70 p-8 mb-8 relative overflow-hidden transition-all duration-300"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
+          whileHover={{ 
+            y: -2,
+            boxShadow: "0 15px 35px rgba(0, 0, 0, 0.3)"
+          }}
         >
           {/* Background Pattern */}
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-indigo-500/5 rounded-3xl"></div>
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-400/10 to-transparent rounded-full transform translate-x-16 -translate-y-16"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-violet-500/5 to-purple-500/5 rounded-3xl"></div>
+          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-violet-400/10 to-transparent rounded-full transform translate-x-16 -translate-y-16"></div>
           
           <div className="relative flex flex-col md:flex-row gap-6">
             <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
               <Input
                 type="text"
                 placeholder="Search friends by name, phone, or email..."
@@ -462,7 +504,7 @@ export default function Friends() {
                   setSearchTerm(e.target.value);
                   handleSearchUsers(e.target.value);
                 }}
-                className="pl-12 h-14 border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent rounded-xl text-base shadow-sm"
+                className="pl-12 h-14 bg-gray-700/50 border-gray-600 focus:ring-2 focus:ring-violet-500 focus:border-transparent rounded-xl text-base shadow-sm text-white placeholder:text-gray-400"
               />
             </div>
             <motion.div
@@ -472,7 +514,7 @@ export default function Friends() {
               <Button 
                 onClick={() => setShowAddForm(!showAddForm)}
                 disabled={loading}
-                className="h-14 bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white px-8 shadow-lg rounded-xl font-semibold text-base"
+                className="h-14 bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white px-8 shadow-lg rounded-xl font-semibold text-base"
               >
                 {loading ? (
                   <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent mr-3" />
@@ -489,25 +531,29 @@ export default function Friends() {
       <AnimatePresence>
         {showAddForm && (
           <motion.div 
-            className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20 p-8 mb-8"
+            className="bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-lg border border-gray-700/50 hover:border-gray-600/70 p-8 mb-8 transition-all duration-300"
             initial={{ opacity: 0, height: 0, y: -20 }}
             animate={{ opacity: 1, height: 'auto', y: 0 }}
             exit={{ opacity: 0, height: 0, y: -20 }}
             transition={{ duration: 0.4, ease: "easeInOut" }}
+            whileHover={{ 
+              y: -2,
+              boxShadow: "0 12px 30px rgba(0, 0, 0, 0.3)"
+            }}
           >
             <div className="flex items-center gap-3 mb-6">
-              <div className="bg-gradient-to-r from-green-400 to-emerald-500 p-2 rounded-lg">
+              <div className="bg-gradient-to-r from-emerald-400 to-green-500 p-2 rounded-lg">
                 <UserPlus className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-slate-800">Add New Friend</h2>
-                <p className="text-slate-600">Add someone who already has an account</p>
+                <h2 className="text-2xl font-bold text-white">Add New Friend</h2>
+                <p className="text-gray-400">Add someone who already has an account</p>
               </div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
                   <Mail className="h-4 w-4" />
                   Email Address
                 </label>
@@ -516,12 +562,12 @@ export default function Friends() {
                   placeholder="friend@example.com"
                   value={friendEmail}
                   onChange={(e) => setFriendEmail(e.target.value)}
-                  className="h-12 border-slate-200 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="h-12 bg-gray-700/50 border-gray-600 focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-white placeholder:text-gray-400"
                 />
               </div>
               
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
                   <Phone className="h-4 w-4" />
                   Phone Number (Optional)
                 </label>
@@ -530,17 +576,17 @@ export default function Friends() {
                   placeholder="+1 (555) 123-4567"
                   value={friendPhone}
                   onChange={(e) => setFriendPhone(e.target.value)}
-                  className="h-12 border-slate-200 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="h-12 bg-gray-700/50 border-gray-600 focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-white placeholder:text-gray-400"
                 />
               </div>
             </div>
             
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <div className="bg-blue-900/50 border border-blue-700/50 rounded-lg p-4 mb-6">
               <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-blue-500 mt-0.5" />
+                <AlertCircle className="h-5 w-5 text-blue-400 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-blue-800 mb-1">Important Note</p>
-                  <p className="text-sm text-blue-700">
+                  <p className="text-sm font-medium text-blue-300 mb-1">Important Note</p>
+                  <p className="text-sm text-blue-400">
                     Your friend must have already signed up for an account before you can add them.
                   </p>
                 </div>
@@ -556,7 +602,7 @@ export default function Friends() {
                 <Button 
                   onClick={handleAddFriend}
                   disabled={loading}
-                  className="w-full h-12 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-medium shadow-lg"
+                  className="w-full h-12 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-medium shadow-lg"
                 >
                   {loading ? (
                     <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent mr-2" />
@@ -578,7 +624,7 @@ export default function Friends() {
                     setFriendEmail('');
                     setFriendPhone('');
                   }}
-                  className="h-12 px-8 border-slate-200 hover:bg-slate-50"
+                  className="h-12 px-8 border-gray-600 hover:bg-gray-700/50 text-gray-300 hover:text-white"
                 >
                   Cancel
                 </Button>
@@ -591,26 +637,26 @@ export default function Friends() {
         {/* Friends List */}
         {loading && (
           <motion.div 
-            className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-xl border border-white/40 p-16 text-center relative overflow-hidden"
+            className="bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-xl border border-gray-700/50 p-16 text-center relative overflow-hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5 }}
           >
             {/* Background Pattern */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 to-indigo-50/30 rounded-3xl"></div>
-            <div className="absolute top-0 right-0 w-24 h-24 bg-blue-200/20 rounded-full transform translate-x-12 -translate-y-12 animate-pulse"></div>
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-200/20 rounded-full transform -translate-x-16 translate-y-16 animate-pulse"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-violet-900/20 to-purple-900/20 rounded-3xl"></div>
+            <div className="absolute top-0 right-0 w-24 h-24 bg-violet-600/20 rounded-full transform translate-x-12 -translate-y-12 animate-pulse"></div>
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-purple-600/20 rounded-full transform -translate-x-16 translate-y-16 animate-pulse"></div>
             
             <div className="relative mb-8">
-              <div className="animate-spin rounded-full h-20 w-20 border-4 border-blue-200 border-t-blue-500 mx-auto shadow-lg"></div>
-              <Users className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-blue-500" />
+              <div className="animate-spin rounded-full h-20 w-20 border-4 border-violet-600/30 border-t-violet-500 mx-auto shadow-lg"></div>
+              <Users className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-violet-400" />
             </div>
             <motion.div
               animate={{ opacity: [0.5, 1, 0.5] }}
               transition={{ duration: 2, repeat: Infinity }}
             >
-              <p className="text-slate-600 font-semibold text-xl">Loading your amazing friends...</p>
-              <p className="text-slate-500 text-sm mt-2">Getting all the good stuff ready 🚀</p>
+              <p className="text-gray-300 font-semibold text-xl">Loading your amazing friends...</p>
+              <p className="text-gray-400 text-sm mt-2">Getting all the good stuff ready 🚀</p>
             </motion.div>
           </motion.div>
         )}
@@ -634,13 +680,17 @@ export default function Friends() {
                   delay: index * 0.1,
                   ease: "easeOut"
                 }}
-                whileHover={{ y: -8, scale: 1.02 }}
+                whileHover={{ 
+                  y: -8, 
+                  scale: 1.02,
+                  boxShadow: "0 20px 40px rgba(0, 0, 0, 0.4)"
+                }}
                 className="group h-full"
               >
-                <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-lg hover:shadow-2xl transition-all duration-500 overflow-hidden group relative h-[480px] w-full flex flex-col">
+                <Card className="border-0 shadow-xl bg-gray-800/80 backdrop-blur-lg hover:shadow-2xl hover:border-violet-500/50 transition-all duration-500 overflow-hidden group relative h-[480px] w-full flex flex-col border border-gray-700/50">
                   {/* Card Background Pattern */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-white via-slate-50/50 to-blue-50/30"></div>
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-400/5 to-transparent rounded-full transform translate-x-12 -translate-y-12 group-hover:scale-150 transition-transform duration-700"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-800/90 to-gray-900/30"></div>
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-violet-600/10 to-transparent rounded-full transform translate-x-12 -translate-y-12 group-hover:scale-150 transition-transform duration-700"></div>
                   
                   <CardContent className="p-6 relative flex-1 flex flex-col h-full">
                     {/* Friend Header */}
@@ -650,18 +700,18 @@ export default function Friends() {
                           whileHover={{ scale: 1.1, rotate: 5 }}
                           transition={{ type: "spring", stiffness: 300 }}
                         >
-                          <Avatar className="h-14 w-14 ring-4 ring-white shadow-xl group-hover:ring-blue-200 transition-all duration-300">
+                          <Avatar className="h-14 w-14 ring-4 ring-gray-700 shadow-xl group-hover:ring-violet-500/50 transition-all duration-300">
                             <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${friend.name}`} />
-                            <AvatarFallback className="bg-gradient-to-br from-blue-400 to-indigo-500 text-white font-bold text-lg">
+                            <AvatarFallback className="bg-gradient-to-br from-violet-400 to-purple-500 text-white font-bold text-lg">
                               {friend.name.charAt(0).toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
                         </motion.div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-lg text-slate-800 group-hover:text-blue-600 transition-colors duration-300 truncate">
+                          <h3 className="font-bold text-lg text-white group-hover:text-violet-400 transition-colors duration-300 truncate">
                             {friend.name}
                           </h3>
-                          <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200 text-xs font-medium mt-1">
+                          <Badge variant="outline" className="bg-violet-900/50 text-violet-300 border-violet-700 text-xs font-medium mt-1">
                             🤝 Friend
                           </Badge>
                         </div>
@@ -672,9 +722,9 @@ export default function Friends() {
                           whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.9 }}
                           onClick={() => setOpenDropdown(openDropdown === friend.id ? null : friend.id)}
-                          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors"
+                          className="p-2 rounded-lg bg-gray-700/50 hover:bg-gray-600/50 transition-colors"
                         >
-                          <MoreVertical className="h-4 w-4 text-slate-600" />
+                          <MoreVertical className="h-4 w-4 text-gray-300" />
                         </motion.button>
                         
                         {/* Dropdown Menu */}
@@ -685,20 +735,20 @@ export default function Friends() {
                               animate={{ opacity: 1, scale: 1, y: 0 }}
                               exit={{ opacity: 0, scale: 0.95, y: -10 }}
                               transition={{ duration: 0.2 }}
-                              className="absolute right-0 mt-3 w-64 bg-white/95 backdrop-blur-lg rounded-xl shadow-2xl border border-white/40 z-10 overflow-hidden"
+                              className="absolute right-0 mt-3 w-64 bg-gray-800/95 backdrop-blur-lg rounded-xl shadow-2xl border border-gray-700/50 z-10 overflow-hidden"
                             >
                               <div className="py-2">
                                 <motion.button
                                   onClick={() => openBalanceModal(friend)}
-                                  whileHover={{ backgroundColor: "rgb(239, 246, 255)" }}
-                                  className="w-full px-5 py-4 text-left flex items-center gap-3 transition-colors text-blue-600 hover:text-blue-700"
+                                  whileHover={{ backgroundColor: "rgb(49, 46, 129)" }}
+                                  className="w-full px-5 py-4 text-left flex items-center gap-3 transition-colors text-violet-400 hover:text-violet-300"
                                 >
-                                  <div className="bg-blue-100 p-2 rounded-lg">
+                                  <div className="bg-violet-900/50 p-2 rounded-lg">
                                     <Eye className="h-4 w-4" />
                                   </div>
                                   <div>
                                     <span className="font-semibold">View Balance Details</span>
-                                    <p className="text-xs text-blue-500">See all transactions</p>
+                                    <p className="text-xs text-violet-300">See all transactions</p>
                                   </div>
                                 </motion.button>
                                 
@@ -706,12 +756,12 @@ export default function Friends() {
                                   <motion.button
                                     onClick={() => sendReminder(friend)}
                                     disabled={sendingReminder}
-                                    whileHover={{ backgroundColor: "rgb(240, 253, 244)" }}
-                                    className="w-full px-5 py-4 text-left flex items-center gap-3 transition-colors text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    whileHover={{ backgroundColor: "rgb(69, 10, 10)" }}
+                                    className="w-full px-5 py-4 text-left flex items-center gap-3 transition-colors text-red-400 hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
-                                    <div className="bg-green-100 p-2 rounded-lg">
+                                    <div className="bg-red-900/50 p-2 rounded-lg">
                                       {sendingReminder ? (
-                                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-green-600 border-t-transparent" />
+                                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-red-400 border-t-transparent" />
                                       ) : (
                                         <Send className="h-4 w-4" />
                                       )}
@@ -720,24 +770,24 @@ export default function Friends() {
                                       <span className="font-semibold">
                                         {sendingReminder ? 'Sending...' : 'Send Payment Reminder'}
                                       </span>
-                                      <p className="text-xs text-green-500">Email notification</p>
+                                      <p className="text-xs text-red-300">Email notification</p>
                                     </div>
                                   </motion.button>
                                 )}
                                 
-                                <div className="border-t border-slate-200 my-2"></div>
+                                <div className="border-t border-gray-700/50 my-2"></div>
                                 
                                 <motion.button
                                   onClick={() => openRemoveDialog(friend)}
-                                  whileHover={{ backgroundColor: "rgb(254, 242, 242)" }}
-                                  className="w-full px-5 py-4 text-left flex items-center gap-3 transition-colors text-red-600 hover:text-red-700"
+                                  whileHover={{ backgroundColor: "rgb(127, 29, 29)" }}
+                                  className="w-full px-5 py-4 text-left flex items-center gap-3 transition-colors text-red-400 hover:text-red-300"
                                 >
-                                  <div className="bg-red-100 p-2 rounded-lg">
+                                  <div className="bg-red-900/50 p-2 rounded-lg">
                                     <UserMinus className="h-4 w-4" />
                                   </div>
                                   <div>
                                     <span className="font-semibold">Remove Friend</span>
-                                    <p className="text-xs text-red-500">Permanent action</p>
+                                    <p className="text-xs text-red-300">Permanent action</p>
                                   </div>
                                 </motion.button>
                               </div>
@@ -750,23 +800,23 @@ export default function Friends() {
                     {/* Contact Info */}
                     <div className="space-y-3 mb-6 min-h-[100px]">
                       <motion.div 
-                        className="flex items-center gap-3 text-slate-600 bg-gradient-to-r from-slate-50 to-blue-50/50 rounded-lg p-3 border border-slate-100"
-                        whileHover={{ scale: 1.02, backgroundColor: "rgb(241, 245, 249)" }}
+                        className="flex items-center gap-3 text-gray-300 bg-gradient-to-r from-gray-700/50 to-gray-600/50 rounded-lg p-3 border border-gray-600/50"
+                        whileHover={{ scale: 1.02, backgroundColor: "rgb(75, 85, 99)" }}
                         transition={{ duration: 0.2 }}
                       >
-                        <div className="bg-blue-100 p-2 rounded-lg flex-shrink-0">
-                          <Mail className="h-4 w-4 text-blue-600" />
+                        <div className="bg-violet-900/50 p-2 rounded-lg flex-shrink-0">
+                          <Mail className="h-4 w-4 text-violet-400" />
                         </div>
                         <span className="truncate font-medium text-sm">{friend.email}</span>
                       </motion.div>
                       {friend.phone ? (
                         <motion.div 
-                          className="flex items-center gap-3 text-slate-600 bg-gradient-to-r from-slate-50 to-green-50/50 rounded-lg p-3 border border-slate-100"
-                          whileHover={{ scale: 1.02, backgroundColor: "rgb(241, 245, 249)" }}
+                          className="flex items-center gap-3 text-gray-300 bg-gradient-to-r from-gray-700/50 to-gray-600/50 rounded-lg p-3 border border-gray-600/50"
+                          whileHover={{ scale: 1.02, backgroundColor: "rgb(75, 85, 99)" }}
                           transition={{ duration: 0.2 }}
                         >
-                          <div className="bg-green-100 p-2 rounded-lg flex-shrink-0">
-                            <Phone className="h-4 w-4 text-green-600" />
+                          <div className="bg-emerald-900/50 p-2 rounded-lg flex-shrink-0">
+                            <Phone className="h-4 w-4 text-emerald-400" />
                           </div>
                           <span className="font-medium text-sm">{friend.phone}</span>
                         </motion.div>
@@ -784,18 +834,18 @@ export default function Friends() {
                         if (netBalance === 0) {
                           return (
                             <motion.div 
-                              className="bg-gradient-to-r from-gray-50 to-slate-50 border-2 border-gray-200 rounded-xl p-4 relative overflow-hidden w-full"
+                              className="bg-gradient-to-r from-gray-700/50 to-gray-600/50 border-2 border-gray-600/50 rounded-xl p-4 relative overflow-hidden w-full"
                               whileHover={{ scale: 1.02 }}
                               transition={{ duration: 0.2 }}
                             >
-                              <div className="absolute top-0 right-0 w-12 h-12 bg-gray-100/50 rounded-full transform translate-x-6 -translate-y-6"></div>
+                              <div className="absolute top-0 right-0 w-12 h-12 bg-gray-600/30 rounded-full transform translate-x-6 -translate-y-6"></div>
                               <div className="flex items-center gap-3 relative">
-                                <div className="bg-gray-200 p-2 rounded-full flex-shrink-0">
-                                  <Minus className="h-5 w-5 text-gray-600" />
+                                <div className="bg-gray-600/50 p-2 rounded-full flex-shrink-0">
+                                  <Minus className="h-5 w-5 text-gray-300" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="font-bold text-gray-700 text-base">All settled up! 🎉</p>
-                                  <p className="text-gray-500 text-sm">No outstanding balance</p>
+                                  <p className="font-bold text-gray-200 text-base">All settled up! 🎉</p>
+                                  <p className="text-gray-400 text-sm">No outstanding balance</p>
                                 </div>
                               </div>
                             </motion.div>
@@ -803,20 +853,20 @@ export default function Friends() {
                         } else if (netBalance > 0) {
                           return (
                             <motion.div 
-                              className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-4 relative overflow-hidden w-full"
+                              className="bg-gradient-to-r from-emerald-900/50 to-green-900/50 border-2 border-emerald-600/50 rounded-xl p-4 relative overflow-hidden w-full"
                               whileHover={{ scale: 1.02 }}
                               transition={{ duration: 0.2 }}
                             >
-                              <div className="absolute top-0 right-0 w-16 h-16 bg-green-200/30 rounded-full transform translate-x-8 -translate-y-8"></div>
+                              <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-600/20 rounded-full transform translate-x-8 -translate-y-8"></div>
                               <div className="flex items-center gap-3 relative">
-                                <div className="bg-green-200 p-2 rounded-full flex-shrink-0">
-                                  <TrendingUp className="h-5 w-5 text-green-700" />
+                                <div className="bg-emerald-600/50 p-2 rounded-full flex-shrink-0">
+                                  <TrendingUp className="h-5 w-5 text-emerald-300" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="font-bold text-green-800 text-sm">
+                                  <p className="font-bold text-emerald-200 text-sm">
                                     💰 {friend.name.split(' ')[0]} owes you
                                   </p>
-                                  <p className="text-2xl font-black text-green-900">
+                                  <p className="text-2xl font-black text-emerald-100">
                                     ${netBalance.toFixed(2)}
                                   </p>
                                 </div>
@@ -825,7 +875,7 @@ export default function Friends() {
                                   disabled={sendingReminder}
                                   whileHover={{ scale: 1.1 }}
                                   whileTap={{ scale: 0.9 }}
-                                  className="bg-green-600 hover:bg-green-700 text-white p-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg flex-shrink-0"
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white p-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg flex-shrink-0"
                                   title="Send payment reminder"
                                 >
                                   {sendingReminder ? (
@@ -840,20 +890,20 @@ export default function Friends() {
                         } else {
                           return (
                             <motion.div 
-                              className="bg-gradient-to-r from-red-50 to-rose-50 border-2 border-red-200 rounded-xl p-4 relative overflow-hidden w-full"
+                              className="bg-gradient-to-r from-red-900/50 to-rose-900/50 border-2 border-red-600/50 rounded-xl p-4 relative overflow-hidden w-full"
                               whileHover={{ scale: 1.02 }}
                               transition={{ duration: 0.2 }}
                             >
-                              <div className="absolute top-0 right-0 w-16 h-16 bg-red-200/30 rounded-full transform translate-x-8 -translate-y-8"></div>
+                              <div className="absolute top-0 right-0 w-16 h-16 bg-red-600/20 rounded-full transform translate-x-8 -translate-y-8"></div>
                               <div className="flex items-center gap-3 relative">
-                                <div className="bg-red-200 p-2 rounded-full flex-shrink-0">
-                                  <TrendingDown className="h-5 w-5 text-red-700" />
+                                <div className="bg-red-600/50 p-2 rounded-full flex-shrink-0">
+                                  <TrendingDown className="h-5 w-5 text-red-300" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="font-bold text-red-800 text-sm">
+                                  <p className="font-bold text-red-200 text-sm">
                                     📤 You owe {friend.name.split(' ')[0]}
                                   </p>
-                                  <p className="text-2xl font-black text-red-900">
+                                  <p className="text-2xl font-black text-red-100">
                                     ${Math.abs(netBalance).toFixed(2)}
                                   </p>
                                 </div>
@@ -872,7 +922,7 @@ export default function Friends() {
                         className="flex-1"
                       >
                         <Button 
-                          className="w-full h-10 bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white shadow-lg font-semibold rounded-lg text-sm"
+                          className="w-full h-10 bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white shadow-lg font-semibold rounded-lg text-sm"
                         >
                           <DollarSign className="h-4 w-4 mr-2" />
                           Split Expense
@@ -885,7 +935,7 @@ export default function Friends() {
                       >
                         <Button 
                           variant="outline" 
-                          className="h-10 px-4 border-2 border-slate-200 hover:bg-slate-50 rounded-lg font-semibold"
+                          className="h-10 px-4 border-2 bg-gray-800 border-gray-600 hover:bg-gray-700/50 rounded-lg font-semibold text-gray-300 hover:text-white"
                         >
                           <MessageCircle className="h-4 w-4" />
                         </Button>
@@ -901,15 +951,15 @@ export default function Friends() {
 
         {!loading && filteredFriends.length === 0 && (
           <motion.div 
-            className="bg-white/90 backdrop-blur-lg rounded-3xl shadow-xl border border-white/40 p-16 text-center relative overflow-hidden"
+            className="bg-gray-800/80 backdrop-blur-lg rounded-3xl shadow-xl border border-gray-700/50 p-16 text-center relative overflow-hidden"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
           >
             {/* Background Pattern */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 to-indigo-50/30 rounded-3xl"></div>
-            <div className="absolute top-0 left-0 w-32 h-32 bg-blue-200/20 rounded-full transform -translate-x-16 -translate-y-16"></div>
-            <div className="absolute bottom-0 right-0 w-40 h-40 bg-indigo-200/20 rounded-full transform translate-x-20 translate-y-20"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-violet-900/20 to-purple-900/20 rounded-3xl"></div>
+            <div className="absolute top-0 left-0 w-32 h-32 bg-violet-600/20 rounded-full transform -translate-x-16 -translate-y-16"></div>
+            <div className="absolute bottom-0 right-0 w-40 h-40 bg-purple-600/20 rounded-full transform translate-x-20 translate-y-20"></div>
             
             <motion.div 
               className="mb-8 relative"
@@ -917,8 +967,8 @@ export default function Friends() {
               animate={{ scale: 1 }}
               transition={{ duration: 0.5, delay: 0.2, type: "spring" }}
             >
-              <div className="bg-gradient-to-br from-blue-100 to-indigo-100 rounded-full w-32 h-32 flex items-center justify-center mx-auto mb-6 shadow-lg">
-                <Users className="h-16 w-16 text-blue-500" />
+              <div className="bg-gradient-to-br from-violet-900/50 to-purple-900/50 rounded-full w-32 h-32 flex items-center justify-center mx-auto mb-6 shadow-lg">
+                <Users className="h-16 w-16 text-violet-400" />
               </div>
             </motion.div>
             
@@ -928,10 +978,10 @@ export default function Friends() {
               transition={{ duration: 0.5, delay: 0.4 }}
               className="relative"
             >
-              <h3 className="text-3xl font-bold text-slate-700 mb-4">
+              <h3 className="text-3xl font-bold text-gray-200 mb-4">
                 {searchTerm ? '🔍 No friends found' : '👥 No friends yet'}
               </h3>
-              <p className="text-slate-600 mb-10 max-w-md mx-auto text-lg leading-relaxed">
+              <p className="text-gray-400 mb-10 max-w-md mx-auto text-lg leading-relaxed">
                 {searchTerm 
                   ? 'Try adjusting your search terms or check the spelling.' 
                   : 'Start building your network by adding friends to split expenses together. Make sharing costs simple and fun!'
@@ -945,7 +995,7 @@ export default function Friends() {
                 >
                   <Button 
                     onClick={() => setShowAddForm(true)}
-                    className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white px-10 py-4 text-lg shadow-xl rounded-xl font-bold"
+                    className="bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white px-10 py-4 text-lg shadow-xl rounded-xl font-bold"
                   >
                     <UserPlus className="h-6 w-6 mr-3" />
                     Add Your First Friend
@@ -958,16 +1008,16 @@ export default function Friends() {
 
       {/* Remove Friend Confirmation Dialog */}
       <Dialog open={showRemoveDialog} onOpenChange={setShowRemoveDialog}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md bg-gray-800 border-gray-700">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3">
-              <div className="bg-red-100 p-2 rounded-lg">
-                <Trash2 className="h-5 w-5 text-red-600" />
+            <DialogTitle className="flex items-center gap-3 text-gray-100">
+              <div className="bg-red-900/50 p-2 rounded-lg">
+                <Trash2 className="h-5 w-5 text-red-400" />
               </div>
               Remove Friend
             </DialogTitle>
-            <DialogDescription className="text-left pt-2">
-              Are you sure you want to remove <strong>{friendToRemove?.name}</strong> from your friends list? 
+            <DialogDescription className="text-left pt-2 text-gray-300">
+              Are you sure you want to remove <strong className="text-gray-100">{friendToRemove?.name}</strong> from your friends list? 
               This action cannot be undone and you will need to add them again if you want to split expenses together.
             </DialogDescription>
           </DialogHeader>
@@ -979,6 +1029,7 @@ export default function Friends() {
                 setFriendToRemove(null);
               }}
               disabled={removing}
+              className="border-gray-600 hover:bg-gray-700/50 text-gray-300 hover:text-white"
             >
               Cancel
             </Button>
@@ -1005,7 +1056,7 @@ export default function Friends() {
 
       {/* Balance Details Modal */}
       <Dialog open={showBalanceModal} onOpenChange={setShowBalanceModal}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto bg-gray-800 border-gray-700">
           {selectedFriend && (() => {
             const balance = getFriendBalance(selectedFriend.id);
             const netBalance = balance.netBalance;

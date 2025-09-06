@@ -1,28 +1,28 @@
-import React, { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { format } from "date-fns";
-import { Clock, Users, ArrowUpRight, ArrowDownLeft, Receipt } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { motion, AnimatePresence } from "framer-motion";
+import { format } from "date-fns";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowDownLeft, ArrowUpRight, Clock, Receipt, Users } from "lucide-react";
+import { useState } from "react";
 
 const categoryColors: Record<string, string> = {
-  food: "bg-orange-100 text-orange-800 border-orange-200",
-  transport: "bg-blue-100 text-blue-800 border-blue-200",
-  entertainment: "bg-purple-100 text-purple-800 border-purple-200",
-  shopping: "bg-pink-100 text-pink-800 border-pink-200",
-  utilities: "bg-green-100 text-green-800 border-green-200",
-  travel: "bg-cyan-100 text-cyan-800 border-cyan-200",
-  healthcare: "bg-red-100 text-red-800 border-red-200",
-  education: "bg-indigo-100 text-indigo-800 border-indigo-200",
-  other: "bg-gray-100 text-gray-800 border-gray-200"
+  food: "bg-orange-900/50 text-orange-300 border-orange-700",
+  transport: "bg-blue-900/50 text-blue-300 border-blue-700",
+  entertainment: "bg-purple-900/50 text-purple-300 border-purple-700",
+  shopping: "bg-pink-900/50 text-pink-300 border-pink-700",
+  utilities: "bg-green-900/50 text-green-300 border-green-700",
+  travel: "bg-cyan-900/50 text-cyan-300 border-cyan-700",
+  healthcare: "bg-red-900/50 text-red-300 border-red-700",
+  education: "bg-indigo-900/50 text-indigo-300 border-indigo-700",
+  other: "bg-gray-700/50 text-gray-300 border-gray-600"
 };
 
 const statusColors: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  partial: "bg-orange-100 text-orange-800 border-orange-200",
-  paid: "bg-green-100 text-green-800 border-green-200"
+  pending: "bg-yellow-900/50 text-yellow-300 border-yellow-700",
+  partial: "bg-orange-900/50 text-orange-300 border-orange-700",
+  paid: "bg-green-900/50 text-green-300 border-green-700"
 };
 
 interface Participant {
@@ -82,14 +82,14 @@ export default function RecentActivity({ transactions, currentUser, groups, isLo
   const displayedTransactions = showAll ? transactions : transactions.slice(0, 5); // default 5
 
   return (
-    <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+    <Card className="shadow-lg hover:shadow-2xl border-0 bg-gray-800/80 backdrop-blur-lg border border-gray-700/50 hover:border-gray-600/70 transition-all duration-300">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-blue-500" />
+          <CardTitle className="text-xl font-bold text-white flex items-center gap-2">
+            <Clock className="w-5 h-5 text-violet-400" />
             Recent Activity
           </CardTitle>
-          <Badge variant="outline" className="text-slate-500">
+          <Badge variant="outline" className="text-gray-400 border-gray-600">
             Last 30 days
           </Badge>
         </div>
@@ -99,13 +99,13 @@ export default function RecentActivity({ transactions, currentUser, groups, isLo
           Array(5)
             .fill(0)
             .map((_, i) => (
-              <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-slate-50">
-                <Skeleton className="w-12 h-12 rounded-full" />
+              <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-gray-700/50">
+                <Skeleton className="w-12 h-12 rounded-full bg-gray-600" />
                 <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-4 w-3/4 bg-gray-600" />
+                  <Skeleton className="h-3 w-1/2 bg-gray-600" />
                 </div>
-                <Skeleton className="h-6 w-16" />
+                <Skeleton className="h-6 w-16 bg-gray-600" />
               </div>
             ))
         ) : (
@@ -122,29 +122,34 @@ export default function RecentActivity({ transactions, currentUser, groups, isLo
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    className="flex items-center gap-4 p-4 rounded-xl bg-slate-50/50 hover:bg-slate-50 transition-colors duration-200"
+                    whileHover={{ 
+                      scale: 1.02, 
+                      y: -2,
+                      boxShadow: "0 8px 25px rgba(0, 0, 0, 0.2)"
+                    }}
+                    className="flex items-center gap-4 p-4 rounded-xl bg-gray-700/50 hover:bg-gray-700/70 hover:shadow-lg transition-all duration-200 border border-gray-600/50 hover:border-violet-500/50 cursor-pointer"
                   >
                     <div className="relative">
-                      <Avatar className="w-12 h-12">
-                        <AvatarFallback className="bg-gradient-to-r from-blue-500 to-purple-500 text-white font-semibold">
+                      <Avatar className="w-12 h-12 shadow-lg">
+                        <AvatarFallback className="bg-gradient-to-r from-violet-500 to-purple-500 text-white font-semibold">
                           {transaction.description?.charAt(0)?.toUpperCase() || "E"}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center shadow-sm">
-                        <transactionType.icon className="w-3 h-3 text-slate-600" />
+                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-gray-800 rounded-full flex items-center justify-center shadow-lg border border-gray-600">
+                        <transactionType.icon className="w-3 h-3 text-gray-300" />
                       </div>
                     </div>
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold text-slate-900 truncate">
+                        <h3 className="font-semibold text-white truncate">
                           {transaction.description}
                         </h3>
                         <Badge className={categoryColors[transaction.category]} variant="outline">
                           {transaction.category}
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-slate-500">
+                      <div className="flex items-center gap-2 text-sm text-gray-400">
                         <Users className="w-3 h-3" />
                         <span>{getGroupName(transaction.group_id)}</span>
                         <span>•</span>
@@ -153,9 +158,9 @@ export default function RecentActivity({ transactions, currentUser, groups, isLo
                     </div>
 
                     <div className="text-right">
-                      <div className="font-bold text-slate-900">${transaction.amount?.toFixed(2)}</div>
+                      <div className="font-bold text-white">${transaction.amount?.toFixed(2)}</div>
                       {transactionType.type === "owe" && (
-                        <div className="text-sm text-red-600 font-medium">
+                        <div className="text-sm text-red-400 font-medium">
                           You owe ${userShare?.toFixed(2)}
                         </div>
                       )}
@@ -172,7 +177,7 @@ export default function RecentActivity({ transactions, currentUser, groups, isLo
             {transactions.length > 5 && (
               <div className="flex justify-center mt-2">
                 <button
-                  className="text-blue-600 text-sm font-medium hover:underline"
+                  className="text-violet-400 text-sm font-medium hover:text-violet-300 hover:underline transition-colors"
                   onClick={() => setShowAll(!showAll)}
                 >
                   {showAll ? "Show Less" : "Show More"}
@@ -184,9 +189,9 @@ export default function RecentActivity({ transactions, currentUser, groups, isLo
 
         {!isLoading && transactions.length === 0 && (
           <div className="text-center py-12">
-            <Receipt className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-600 mb-2">No expenses yet</h3>
-            <p className="text-slate-500">Start by adding your first expense!</p>
+            <Receipt className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-300 mb-2">No expenses yet</h3>
+            <p className="text-gray-400">Start by adding your first expense!</p>
           </div>
         )}
       </CardContent>

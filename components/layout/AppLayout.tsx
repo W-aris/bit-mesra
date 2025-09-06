@@ -281,48 +281,38 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
         </div>
 
-        {/* Bottom Section */}
-        <div className="p-4 border-t border-gray-700">
-          <p className="text-gray-400 text-xs text-center">v1.0.0 - ExpenseAI</p>
+        {/* Bottom Section - User Info and Sign Out */}
+        <div className="p-4 border-t border-gray-700 space-y-3">
+          {/* User Info */}
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+              <span className="text-white font-bold text-sm">{user.name.charAt(0).toUpperCase()}</span>
+            </div>
+            <div>
+              <p className="text-white font-medium text-sm">{user.name}</p>
+              <p className="text-gray-400 text-xs">{user.email}</p>
+            </div>
+          </div>
+          
+          {/* Sign Out Button */}
+          <button
+            onClick={handleSignOut}
+            className="w-full flex items-center justify-center space-x-2 px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-all duration-200 border border-red-700/50 hover:border-red-600/70"
+            title="Sign Out"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span className="text-sm">Sign Out</span>
+          </button>
+          
+          <p className="text-gray-400 text-xs text-center pt-2">v1.0.0 - ExpenseAI</p>
         </div>
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col">
-        {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-6 py-3">
-          <div className="flex items-center justify-end">
-            {/* User Info and Logout */}
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">{user.name.charAt(0).toUpperCase()}</span>
-                </div>
-                <div className="text-right">
-                  <p className="text-gray-900 font-medium text-sm">{user.name}</p>
-                  <p className="text-gray-500 text-xs">{user.email}</p>
-                </div>
-              </div>
-              
-              {/* Logout Button */}
-              <button
-                onClick={handleSignOut}
-                className="flex items-center space-x-2 px-3 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-200 border border-red-200 hover:border-red-300"
-                title="Sign Out"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                <span className="text-sm">Sign Out</span>
-              </button>
-            </div>
-          </div>
-        </div>
-        
-        {/* Page Content */}
-        <div className="flex-1">
-          {children}
-        </div>
+      <div className="flex-1">
+        {children}
       </div>
     </div>
   );

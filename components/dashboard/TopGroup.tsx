@@ -1,8 +1,7 @@
-import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion } from "framer-motion";
+import { Users } from "lucide-react";
 
 const groupColorClasses: Record<string, string> = {
   blue: "from-blue-500 to-blue-600",
@@ -84,13 +83,13 @@ export default function TopGroups({ groups, transactions, isLoading }: TopGroups
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.3 }}
-      whileHover={{ scale: 1.02 }} // ✅ hover effect for entire card
+      whileHover={{ scale: 1.02, y: -5 }}
       className="w-full"
     >
-      <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+      <Card className="shadow-lg hover:shadow-2xl border-0 bg-gray-800/80 backdrop-blur-lg border border-gray-700/50 hover:border-gray-600/70 transition-all duration-300">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-slate-900">
-            <Users className="w-5 h-5 text-emerald-500" />
+          <CardTitle className="flex items-center gap-2 text-white">
+            <Users className="w-5 h-5 text-emerald-400" />
             Active Groups
           </CardTitle>
         </CardHeader>
@@ -101,12 +100,12 @@ export default function TopGroups({ groups, transactions, isLoading }: TopGroups
                 .fill(0)
                 .map((_, i) => (
                   <div key={i} className="flex items-center gap-3 p-3 rounded-lg">
-                    <Skeleton className="w-12 h-12 rounded-full" />
+                    <Skeleton className="w-12 h-12 rounded-full bg-gray-600" />
                     <div className="flex-1">
-                      <Skeleton className="h-4 w-24 mb-2" />
-                      <Skeleton className="h-3 w-16" />
+                      <Skeleton className="h-4 w-24 mb-2 bg-gray-600" />
+                      <Skeleton className="h-3 w-16 bg-gray-600" />
                     </div>
-                    <Skeleton className="h-4 w-12" />
+                    <Skeleton className="h-4 w-12 bg-gray-600" />
                   </div>
                 ))}
             </div>
@@ -118,25 +117,29 @@ export default function TopGroups({ groups, transactions, isLoading }: TopGroups
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  whileHover={{ scale: 1.03 }}
+                  whileHover={{ 
+                    scale: 1.03, 
+                    y: -2,
+                    boxShadow: "0 10px 25px rgba(0, 0, 0, 0.3)"
+                  }}
                   whileTap={{ scale: 0.98 }}
-                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 transition-colors duration-200 cursor-pointer group/item"
+                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-700/50 hover:shadow-lg transition-all duration-200 cursor-pointer group/item border border-gray-600/50 hover:border-violet-500/50"
                   onClick={() => (window.location.href = `/groups/${group.id}`)}
                 >
                   <div
                     className={`w-12 h-12 rounded-full bg-gradient-to-r ${
                       groupColorClasses[group.color || getGroupColor(index)]
-                    } flex items-center justify-center shadow-md group-hover/item:scale-110 transition-transform duration-200`}
+                    } flex items-center justify-center shadow-lg group-hover/item:scale-110 group-hover/item:shadow-xl transition-all duration-200`}
                   >
                     <span className="text-white font-bold text-lg">
                       {group.name?.charAt(0)?.toUpperCase()}
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-slate-900 truncate group-hover/item:text-blue-600 transition-colors">
+                    <h4 className="font-semibold text-white truncate group-hover/item:text-violet-400 transition-colors">
                       {group.name}
                     </h4>
-                    <div className="flex items-center gap-2 text-sm text-slate-500">
+                    <div className="flex items-center gap-2 text-sm text-gray-400">
                       <Users className="w-3 h-3" />
                       <span>{group.memberCount} members</span>
                       {group.expenseCount > 0 && (
@@ -150,13 +153,13 @@ export default function TopGroups({ groups, transactions, isLoading }: TopGroups
                   <div className="text-right">
                     {group.totalExpenses > 0 ? (
                       <>
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-white">
                           ${group.totalExpenses.toFixed(2)}
                         </div>
-                        <div className="text-xs text-slate-500">total spent</div>
+                        <div className="text-xs text-gray-400">total spent</div>
                       </>
                     ) : (
-                      <div className="text-xs text-slate-400">No expenses yet</div>
+                      <div className="text-xs text-gray-500">No expenses yet</div>
                     )}
                   </div>
                 </motion.div>
@@ -164,16 +167,19 @@ export default function TopGroups({ groups, transactions, isLoading }: TopGroups
             </div>
           ) : (
             <div className="text-center py-8">
-              <Users className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-              <p className="text-slate-500 font-medium">No active groups</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <Users className="w-12 h-12 text-gray-600 mx-auto mb-2" />
+              <p className="text-gray-300 font-medium">No active groups</p>
+              <p className="text-xs text-gray-400 mt-1">
                 Create a group to start splitting expenses
               </p>
               <motion.button
-                whileHover={{ scale: 1.05 }}
+                whileHover={{ 
+                  scale: 1.05,
+                  boxShadow: "0 8px 25px rgba(139, 92, 246, 0.3)"
+                }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => (window.location.href = "/groups")}
-                className="mt-3 px-4 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 transition-colors"
+                className="mt-3 px-4 py-2 bg-violet-600 text-white text-sm rounded-lg hover:bg-violet-700 hover:shadow-lg transition-all duration-200"
               >
                 View Groups
               </motion.button>
