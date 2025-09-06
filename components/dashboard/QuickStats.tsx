@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 interface StatCardProps {
   title: string;
   value: string;
-  icon: React.ComponentType<any>;
+icon: React.ComponentType<{ className?: string }>;
   color: string;
   trend?: {
     type: 'up' | 'down';
@@ -68,35 +68,59 @@ export default function QuickStats({ balanceData, totalTransactions, totalGroups
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <StatCard
-        title="You Owe"
-        value={formatAmount(balanceData.youOwe)}
-        icon={TrendingUp}
-        color="bg-gradient-to-br from-red-500 to-pink-600"
-        isLoading={isLoading}
-      />
-      <StatCard
-        title="Owed to You"
-        value={formatAmount(balanceData.owedToYou)}
-        icon={TrendingDown}
-        color="bg-gradient-to-br from-emerald-500 to-green-600"
-        isLoading={isLoading}
-      />
-      <StatCard
-        title="Net Balance"
-        value={formatAmount(balanceData.netBalance)}
-        icon={DollarSign}
-        color={`bg-gradient-to-br ${balanceData.netBalance >= 0 ? 'from-blue-500 to-cyan-600' : 'from-orange-500 to-red-600'}`}
-        isLoading={isLoading}
-      />
-      <StatCard
-        title="Total Expenses"
-        value={totalTransactions.toString()}
-        icon={Receipt}
-        color="bg-gradient-to-br from-purple-500 to-indigo-600"
-        isLoading={isLoading}
-      />
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 hower: cursor-pointer ease-in-out duration-300">
+      <motion.div
+  whileHover={{ scale: 1.05 }}   // animate only when hovered
+  transition={{ type: "spring", stiffness: 300, damping: 15 }}
+>
+  <StatCard
+    title="You Owe"
+    value={formatAmount(balanceData.youOwe)}
+    icon={TrendingUp}
+    color="bg-gradient-to-br from-red-500 to-pink-600"
+    isLoading={isLoading}
+  />
+</motion.div>
+
+<motion.div
+  whileHover={{ scale: 1.05 }}
+  transition={{ type: "spring", stiffness: 300, damping: 15 }}
+>
+  <StatCard
+    title="Owed to You"
+    value={formatAmount(balanceData.owedToYou)}
+    icon={TrendingDown}
+    color="bg-gradient-to-br from-emerald-500 to-green-600"
+    isLoading={isLoading}
+  />
+</motion.div>
+
+<motion.div
+  whileHover={{ scale: 1.05 }}
+  transition={{ type: "spring", stiffness: 300, damping: 15 }}
+>
+  <StatCard
+    title="Net Balance"
+    value={formatAmount(balanceData.netBalance)}
+    icon={DollarSign}
+    color={`bg-gradient-to-br ${balanceData.netBalance >= 0 ? 'from-blue-500 to-cyan-600' : 'from-orange-500 to-red-600'}`}
+    isLoading={isLoading}
+  />
+</motion.div>
+
+<motion.div
+  whileHover={{ scale: 1.05 }}
+  transition={{ type: "spring", stiffness: 300, damping: 15 }}
+>
+  <StatCard
+    title="Total Expenses"
+    value={totalTransactions.toString()}
+    icon={Receipt}
+    color="bg-gradient-to-br from-purple-500 to-indigo-600"
+    isLoading={isLoading}
+  />
+</motion.div>
+
     </div>
   );
 }
