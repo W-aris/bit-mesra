@@ -18,9 +18,10 @@ import {
   Eye,
   TrendingUp,
   Crown,
-  Clock
+  Clock,
+  ChevronRight
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import GroupExpenseDialog from '@/components/groups/GroupExpenseDialog';
 import GroupChatSection from '@/components/groups/GroupChatSection';
 
@@ -57,6 +58,33 @@ interface Group {
   memberCount: number;
   totalExpenses: number;
 }
+
+const tabConfig = [
+  {
+    id: 'expenses',
+    label: 'Expenses',
+    icon: Receipt,
+    color: 'from-blue-500 to-indigo-600',
+    bgColor: 'from-blue-50 to-indigo-50',
+    description: 'Track and manage group expenses'
+  },
+  {
+    id: 'members',
+    label: 'Members',
+    icon: Users,
+    color: 'from-purple-500 to-violet-600',
+    bgColor: 'from-purple-50 to-violet-50',
+    description: 'View and manage group members'
+  },
+  {
+    id: 'chat',
+    label: 'Chat',
+    icon: MessageCircle,
+    color: 'from-green-500 to-emerald-600',
+    bgColor: 'from-green-50 to-emerald-50',
+    description: 'Group conversation and updates'
+  }
+];
 
 export default function GroupDetailPage() {
   const params = useParams();
@@ -180,6 +208,19 @@ export default function GroupDetailPage() {
     if (diffInHours < 24) return `${diffInHours}h ago`;
     if (diffInHours < 168) return `${Math.floor(diffInHours / 24)}d ago`;
     return date.toLocaleDateString();
+  };
+
+  const getTabStats = (tabId: string) => {
+    switch (tabId) {
+      case 'expenses':
+        return { count: expenses.length, label: expenses.length === 1 ? 'expense' : 'expenses' };
+      case 'members':
+        return { count: group?.memberCount || 0, label: group?.memberCount === 1 ? 'member' : 'members' };
+      case 'chat':
+        return { count: 0, label: 'messages' }; // This would come from chat API
+      default:
+        return { count: 0, label: '' };
+    }
   };
 
   if (isLoading) {
@@ -322,192 +363,251 @@ export default function GroupDetailPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 bg-white/70 backdrop-blur-md shadow-lg border-0 rounded-2xl p-2">
-              <TabsTrigger 
-                value="expenses" 
-                className="flex items-center gap-2 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
-              >
-                <Receipt className="w-4 h-4" />
-                <span className="hidden sm:inline">Expenses</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="members" 
-                className="flex items-center gap-2 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
-              >
-                <Users className="w-4 h-4" />
-                <span className="hidden sm:inline">Members</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="chat" 
-                className="flex items-center gap-2 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span className="hidden sm:inline">Chat</span>
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="expenses" className="space-y-6">
-              {expenses.length === 0 ? (
-                <Card className="bg-white/70 backdrop-blur-md shadow-xl border-0">
-                  <CardContent className="p-12 text-center">
-                    <div className="w-24 h-24 bg-gradient-to-br from-slate-100 to-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                      <Receipt className="w-12 h-12 text-slate-400" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-slate-800 mb-3">No expenses yet</h3>
-                    <p className="text-slate-500 mb-8 max-w-md mx-auto">Start tracking your group expenses by splitting your first bill or purchase</p>
-                    <Button 
-                      onClick={() => setIsExpenseDialogOpen(true)}
-                      className="rounded-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 shadow-lg hover:shadow-xl transition-all duration-300 px-8 py-3"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Split Your First Expense
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-4">
-                  {expenses.map((expense, index) => (
-                    <motion.div
-                      key={expense.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.1 * index }}
-                      whileHover={{ y: -2 }}
-                    >
-                      <Card className="bg-white/70 backdrop-blur-md shadow-xl border-0 hover:shadow-2xl transition-all duration-300 overflow-hidden">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between mb-4">
-                            <div className="flex items-center gap-4 flex-1">
-                              <div className="w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-50 rounded-2xl flex items-center justify-center shadow-sm">
-                                <span className="text-3xl">{getCategoryIcon(expense.category)}</span>
-                              </div>
-                              
-                              <div className="flex-1">
-                                <h3 className="text-xl font-bold text-slate-900 mb-2">
-                                  {expense.description}
-                                </h3>
-                                <div className="flex items-center gap-3 flex-wrap">
-                                  <Badge className={`${getCategoryColor(expense.category)} border font-medium px-3 py-1 rounded-full`}>
-                                    {expense.category}
-                                  </Badge>
-                                  <span className="flex items-center gap-1 text-sm text-slate-500">
-                                    <Calendar className="w-4 h-4" />
-                                    {formatTimeAgo(expense.created_at)}
-                                  </span>
-                                  <span className="text-sm text-slate-500">by {expense.created_by_name}</span>
-                                </div>
-                              </div>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
+            {/* Custom Tab Navigation */}
+            <div className="relative">
+              <div className="bg-white/80 backdrop-blur-xl shadow-2xl border-0 rounded-3xl p-2 overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  {tabConfig.map((tab) => {
+                    const Icon = tab.icon;
+                    const stats = getTabStats(tab.id);
+                    const isActive = activeTab === tab.id;
+                    
+                    return (
+                      <motion.button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`relative p-6 rounded-2xl transition-all duration-300 text-left group ${
+                          isActive
+                            ? 'bg-gradient-to-br from-white to-slate-50 shadow-xl scale-[1.02]'
+                            : 'hover:bg-white/50 hover:shadow-lg'
+                        }`}
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        {/* Active indicator */}
+                        {isActive && (
+                          <motion.div
+                            layoutId="activeTab"
+                            className={`absolute inset-0 bg-gradient-to-br ${tab.bgColor} rounded-2xl`}
+                            transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                          />
+                        )}
+                        
+                        <div className="relative z-10">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className={`p-3 rounded-xl ${isActive ? `bg-gradient-to-br ${tab.color}` : 'bg-slate-100'} transition-all duration-300 group-hover:scale-110`}>
+                              <Icon className={`w-6 h-6 ${isActive ? 'text-white' : 'text-slate-600'}`} />
                             </div>
-
-                            <div className="text-right">
-                              <p className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-                                ${expense.amount.toFixed(2)}
-                              </p>
-                              <p className="text-sm text-slate-500">
-                                Split between {expense.splits.length} people
-                              </p>
+                            <ChevronRight className={`w-5 h-5 transition-all duration-300 ${
+                              isActive ? 'text-slate-600 rotate-90' : 'text-slate-400 group-hover:text-slate-600'
+                            }`} />
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <h3 className={`text-xl font-bold transition-colors duration-300 ${
+                              isActive ? 'text-slate-900' : 'text-slate-700 group-hover:text-slate-900'
+                            }`}>
+                              {tab.label}
+                            </h3>
+                            
+                            <p className={`text-sm transition-colors duration-300 ${
+                              isActive ? 'text-slate-600' : 'text-slate-500'
+                            }`}>
+                              {tab.description}
+                            </p>
+                            
+                            <div className="flex items-center gap-2 pt-2">
+                              <div className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
+                                isActive 
+                                  ? 'bg-white/60 text-slate-700 shadow-sm' 
+                                  : 'bg-slate-100 text-slate-600 group-hover:bg-white/60'
+                              }`}>
+                                <span className="font-bold">{stats.count}</span>
+                                <span>{stats.label}</span>
+                              </div>
                             </div>
                           </div>
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
 
-                          {/* Enhanced Splits Preview */}
-                          <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 rounded-2xl p-4 border border-slate-100">
-                            <div className="flex items-center justify-between mb-3">
-                              <h4 className="font-semibold text-slate-700">Split Details</h4>
-                              <Button variant="ghost" size="sm" className="rounded-full h-8 w-8 p-0">
-                                <Eye className="w-4 h-4" />
-                              </Button>
-                            </div>
-                            
-                            <div className="space-y-3">
-                              {expense.splits.slice(0, 3).map((split, idx) => (
-                                <div key={idx} className="flex items-center justify-between">
-                                  <div className="flex items-center gap-3">
-                                    <Avatar className="w-8 h-8 shadow-sm">
-                                      <AvatarFallback className="text-xs bg-gradient-to-br from-blue-400 to-purple-500 text-white font-medium">
-                                        {split.user_name.split(' ').map(n => n[0]).join('')}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                      <span className="font-medium text-slate-700">{split.user_name}</span>
-                                      <p className="text-sm text-slate-500">${split.amount.toFixed(2)}</p>
-                                    </div>
+            {/* Tab Content */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.3 }}
+              >
+                <TabsContent value="expenses" className="space-y-6 mt-0">
+                  {expenses.length === 0 ? (
+                    <Card className="bg-white/70 backdrop-blur-md shadow-xl border-0">
+                      <CardContent className="p-12 text-center">
+                        <div className="w-24 h-24 bg-gradient-to-br from-slate-100 to-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+                          <Receipt className="w-12 h-12 text-slate-400" />
+                        </div>
+                        <h3 className="text-2xl font-bold text-slate-800 mb-3">No expenses yet</h3>
+                        <p className="text-slate-500 mb-8 max-w-md mx-auto">Start tracking your group expenses by splitting your first bill or purchase</p>
+                        <Button 
+                          onClick={() => setIsExpenseDialogOpen(true)}
+                          className="rounded-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 shadow-lg hover:shadow-xl transition-all duration-300 px-8 py-3"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Split Your First Expense
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="space-y-4">
+                      {expenses.map((expense, index) => (
+                        <motion.div
+                          key={expense.id}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.1 * index }}
+                          whileHover={{ y: -2 }}
+                        >
+                          <Card className="bg-white/70 backdrop-blur-md shadow-xl border-0 hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                            <CardContent className="p-6">
+                              <div className="flex items-start justify-between mb-4">
+                                <div className="flex items-center gap-4 flex-1">
+                                  <div className="w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-50 rounded-2xl flex items-center justify-center shadow-sm">
+                                    <span className="text-3xl">{getCategoryIcon(expense.category)}</span>
                                   </div>
                                   
-                                  <Badge className={split.paid 
-                                    ? "bg-gradient-to-r from-green-100 to-emerald-50 text-green-700 border-green-200" 
-                                    : "bg-gradient-to-r from-amber-100 to-orange-50 text-amber-700 border-amber-200"
-                                  }>
-                                    {split.paid ? "✓ Paid" : "Pending"}
-                                  </Badge>
+                                  <div className="flex-1">
+                                    <h3 className="text-xl font-bold text-slate-900 mb-2">
+                                      {expense.description}
+                                    </h3>
+                                    <div className="flex items-center gap-3 flex-wrap">
+                                      <Badge className={`${getCategoryColor(expense.category)} border font-medium px-3 py-1 rounded-full`}>
+                                        {expense.category}
+                                      </Badge>
+                                      <span className="flex items-center gap-1 text-sm text-slate-500">
+                                        <Calendar className="w-4 h-4" />
+                                        {formatTimeAgo(expense.created_at)}
+                                      </span>
+                                      <span className="text-sm text-slate-500">by {expense.created_by_name}</span>
+                                    </div>
+                                  </div>
                                 </div>
-                              ))}
-                              {expense.splits.length > 3 && (
-                                <div className="text-center pt-2">
-                                  <span className="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-                                    +{expense.splits.length - 3} more people
-                                  </span>
+
+                                <div className="text-right">
+                                  <p className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                                    ${expense.amount.toFixed(2)}
+                                  </p>
+                                  <p className="text-sm text-slate-500">
+                                    Split between {expense.splits.length} people
+                                  </p>
                                 </div>
-                              )}
+                              </div>
+
+                              {/* Enhanced Splits Preview */}
+                              <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 rounded-2xl p-4 border border-slate-100">
+                                <div className="flex items-center justify-between mb-3">
+                                  <h4 className="font-semibold text-slate-700">Split Details</h4>
+                                  <Button variant="ghost" size="sm" className="rounded-full h-8 w-8 p-0">
+                                    <Eye className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                                
+                                <div className="space-y-3">
+                                  {expense.splits.slice(0, 3).map((split, idx) => (
+                                    <div key={idx} className="flex items-center justify-between">
+                                      <div className="flex items-center gap-3">
+                                        <Avatar className="w-8 h-8 shadow-sm">
+                                          <AvatarFallback className="text-xs bg-gradient-to-br from-blue-400 to-purple-500 text-white font-medium">
+                                            {split.user_name.split(' ').map(n => n[0]).join('')}
+                                          </AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                          <span className="font-medium text-slate-700">{split.user_name}</span>
+                                          <p className="text-sm text-slate-500">${split.amount.toFixed(2)}</p>
+                                        </div>
+                                      </div>
+                                      
+                                      <Badge className={split.paid 
+                                        ? "bg-gradient-to-r from-green-100 to-emerald-50 text-green-700 border-green-200" 
+                                        : "bg-gradient-to-r from-amber-100 to-orange-50 text-amber-700 border-amber-200"
+                                      }>
+                                        {split.paid ? "✓ Paid" : "Pending"}
+                                      </Badge>
+                                    </div>
+                                  ))}
+                                  {expense.splits.length > 3 && (
+                                    <div className="text-center pt-2">
+                                      <span className="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                                        +{expense.splits.length - 3} more people
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="members" className="space-y-6 mt-0">
+                  <Card className="bg-white/70 backdrop-blur-md shadow-xl border-0">
+                    <CardHeader className="pb-6">
+                      <CardTitle className="flex items-center gap-2 text-xl">
+                        <Users className="w-5 h-5 text-blue-500" />
+                        Group Members
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {group.members.map((member, index) => (
+                        <motion.div 
+                          key={member.user_id}
+                          initial={{ opacity: 0, x: -20 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: 0.1 * index }}
+                          className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-slate-50 to-blue-50/30 border border-slate-100 hover:shadow-md transition-all duration-300"
+                        >
+                          <div className="flex items-center gap-4">
+                            <Avatar className="w-12 h-12 shadow-lg">
+                              <AvatarFallback className="bg-gradient-to-br from-blue-400 to-purple-500 text-white font-semibold text-sm">
+                                {member.user_name.split(' ').map(n => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="font-semibold text-slate-800 text-lg">{member.user_name}</p>
+                              <p className="text-sm text-slate-500">{member.user_email}</p>
+                              <p className="text-xs text-slate-400">Joined {formatTimeAgo(member.joined_at)}</p>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
+                          
+                          <Badge 
+                            variant="outline" 
+                            className={member.user_id === group.created_by 
+                              ? "bg-gradient-to-r from-amber-50 to-yellow-50 text-amber-700 border-amber-200" 
+                              : "bg-slate-50 text-slate-600 border-slate-200"
+                            }
+                          >
+                            {member.user_id === group.created_by && <Crown className="w-3 h-3 mr-1" />}
+                            {member.user_id === group.created_by ? 'Admin' : 'Member'}
+                          </Badge>
+                        </motion.div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
 
-            <TabsContent value="members" className="space-y-6">
-              <Card className="bg-white/70 backdrop-blur-md shadow-xl border-0">
-                <CardHeader className="pb-6">
-                  <CardTitle className="flex items-center gap-2 text-xl">
-                    <Users className="w-5 h-5 text-blue-500" />
-                    Group Members
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {group.members.map((member, index) => (
-                    <motion.div 
-                      key={member.user_id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.1 * index }}
-                      className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-slate-50 to-blue-50/30 border border-slate-100 hover:shadow-md transition-all duration-300"
-                    >
-                      <div className="flex items-center gap-4">
-                        <Avatar className="w-12 h-12 shadow-lg">
-                          <AvatarFallback className="bg-gradient-to-br from-blue-400 to-purple-500 text-white font-semibold text-sm">
-                            {member.user_name.split(' ').map(n => n[0]).join('')}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-semibold text-slate-800 text-lg">{member.user_name}</p>
-                          <p className="text-sm text-slate-500">{member.user_email}</p>
-                          <p className="text-xs text-slate-400">Joined {formatTimeAgo(member.joined_at)}</p>
-                        </div>
-                      </div>
-                      
-                      <Badge 
-                        variant="outline" 
-                        className={member.user_id === group.created_by 
-                          ? "bg-gradient-to-r from-amber-50 to-yellow-50 text-amber-700 border-amber-200" 
-                          : "bg-slate-50 text-slate-600 border-slate-200"
-                        }
-                      >
-                        {member.user_id === group.created_by && <Crown className="w-3 h-3 mr-1" />}
-                        {member.user_id === group.created_by ? 'Admin' : 'Member'}
-                      </Badge>
-                    </motion.div>
-                  ))}
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="chat">
-              <GroupChatSection groupId={groupId} currentUserId={userId} />
-            </TabsContent>
+                <TabsContent value="chat" className="mt-0">
+                  <GroupChatSection groupId={groupId} currentUserId={userId} />
+                </TabsContent>
+              </motion.div>
+            </AnimatePresence>
           </Tabs>
         </motion.div>
       </div>
