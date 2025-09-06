@@ -1,6 +1,6 @@
+import AppLayout from "@/components/layout/AppLayout";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import AppLayout from "@/components/layout/AppLayout";
 import { Toaster } from "sonner";
 import "./globals.css";
 

@@ -1,11 +1,11 @@
 'use client';
-import React, { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { GroupCard } from "@/components/groups/GroupCard";
 import { CreateGroupDialog } from "@/components/groups/CreateGroupDialog";
+import { GroupCard } from "@/components/groups/GroupCard";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { Plus, Users } from "lucide-react";
 import { useRouter } from 'next/navigation';
+import { useEffect, useState } from "react";
 
 interface GroupMember {
   id: string;
