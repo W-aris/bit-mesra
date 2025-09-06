@@ -27,11 +27,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <AppLayout>
-          {children}
-        </AppLayout>
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <AppLayout>{children}</AppLayout>
         <Toaster richColors position="top-center" />
       </body>
     </html>
