@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DollarSign, Users, Calculator } from "lucide-react";
+import { DollarSign, Users, Calculator, AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface GroupMember {
   user_id: string;
@@ -102,6 +103,16 @@ export default function GroupExpenseDialog({
     return splits.filter(split => split.selected).length;
   };
 
+  const getAmountDifference = () => {
+    const totalAmount = parseFloat(amount || "0");
+    const totalSplitAmount = getTotalSplitAmount();
+    return Math.abs(totalAmount - totalSplitAmount);
+  };
+
+  const isAmountValid = () => {
+    return getAmountDifference() <= 0.01;
+  };
+
   const handleSubmit = async () => {
     if (!description.trim() || !amount || !category) return;
     
@@ -112,7 +123,6 @@ export default function GroupExpenseDialog({
     const totalSplitAmount = getTotalSplitAmount();
 
     if (Math.abs(totalAmount - totalSplitAmount) > 0.01) {
-      alert("Split amounts must equal the total expense amount!");
       return;
     }
 
@@ -138,33 +148,93 @@ export default function GroupExpenseDialog({
       onClose();
     } catch (error) {
       console.error("Error creating expense:", error);
-      alert("Failed to create expense. Please try again.");
     }
     setIsSubmitting(false);
   };
 
-  const categories = [
-    "food",
-    "transport", 
-    "entertainment",
-    "shopping",
-    "utilities",
-    "travel",
-    "healthcare",
-    "education",
-    "other"
+  const categoryOptions = [
+    { value: "food", label: "Food & Dining", icon: "🍽️" },
+    { value: "transport", label: "Transportation", icon: "🚗" },
+    { value: "entertainment", label: "Entertainment", icon: "🎬" },
+    { value: "shopping", label: "Shopping", icon: "🛒" },
+    { value: "utilities", label: "Utilities", icon: "⚡" },
+    { value: "travel", label: "Travel", icon: "✈️" },
+    { value: "healthcare", label: "Healthcare", icon: "🏥" },
+    { value: "education", label: "Education", icon: "📚" },
+    { value: "other", label: "Other", icon: "📋" }
   ];
 
-  const subcategoriesByCategory: { [key: string]: string[] } = {
-    food: ["coffee", "restaurant", "fast-food", "groceries", "snacks", "drinks", "other"],
-    transport: ["gas", "ride-share", "public-transit", "parking", "taxi", "other"],
-    entertainment: ["movies", "games", "concerts", "sports", "streaming", "other"],
-    shopping: ["clothing", "electronics", "books", "gifts", "household", "other"],
-    utilities: ["electricity", "water", "internet", "phone", "gas-bill", "other"],
-    travel: ["flights", "hotels", "rental-car", "tours", "meals", "other"],
-    healthcare: ["doctor", "pharmacy", "dental", "vision", "insurance", "other"],
-    education: ["tuition", "books", "supplies", "courses", "other"],
-    other: ["miscellaneous", "personal", "business", "other"]
+  const subcategoriesByCategory: { [key: string]: Array<{value: string, label: string}> } = {
+    food: [
+      { value: "coffee", label: "Coffee & Tea" },
+      { value: "restaurant", label: "Restaurant" },
+      { value: "fast-food", label: "Fast Food" },
+      { value: "groceries", label: "Groceries" },
+      { value: "snacks", label: "Snacks" },
+      { value: "drinks", label: "Drinks" },
+      { value: "other", label: "Other" }
+    ],
+    transport: [
+      { value: "gas", label: "Gas" },
+      { value: "ride-share", label: "Ride Share" },
+      { value: "public-transit", label: "Public Transit" },
+      { value: "parking", label: "Parking" },
+      { value: "taxi", label: "Taxi" },
+      { value: "other", label: "Other" }
+    ],
+    entertainment: [
+      { value: "movies", label: "Movies" },
+      { value: "games", label: "Games" },
+      { value: "concerts", label: "Concerts" },
+      { value: "sports", label: "Sports" },
+      { value: "streaming", label: "Streaming" },
+      { value: "other", label: "Other" }
+    ],
+    shopping: [
+      { value: "clothing", label: "Clothing" },
+      { value: "electronics", label: "Electronics" },
+      { value: "books", label: "Books" },
+      { value: "gifts", label: "Gifts" },
+      { value: "household", label: "Household" },
+      { value: "other", label: "Other" }
+    ],
+    utilities: [
+      { value: "electricity", label: "Electricity" },
+      { value: "water", label: "Water" },
+      { value: "internet", label: "Internet" },
+      { value: "phone", label: "Phone" },
+      { value: "gas-bill", label: "Gas Bill" },
+      { value: "other", label: "Other" }
+    ],
+    travel: [
+      { value: "flights", label: "Flights" },
+      { value: "hotels", label: "Hotels" },
+      { value: "rental-car", label: "Rental Car" },
+      { value: "tours", label: "Tours" },
+      { value: "meals", label: "Meals" },
+      { value: "other", label: "Other" }
+    ],
+    healthcare: [
+      { value: "doctor", label: "Doctor" },
+      { value: "pharmacy", label: "Pharmacy" },
+      { value: "dental", label: "Dental" },
+      { value: "vision", label: "Vision" },
+      { value: "insurance", label: "Insurance" },
+      { value: "other", label: "Other" }
+    ],
+    education: [
+      { value: "tuition", label: "Tuition" },
+      { value: "books", label: "Books" },
+      { value: "supplies", label: "Supplies" },
+      { value: "courses", label: "Courses" },
+      { value: "other", label: "Other" }
+    ],
+    other: [
+      { value: "miscellaneous", label: "Miscellaneous" },
+      { value: "personal", label: "Personal" },
+      { value: "business", label: "Business" },
+      { value: "other", label: "Other" }
+    ]
   };
 
   const getSubcategories = () => {
@@ -172,172 +242,294 @@ export default function GroupExpenseDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-green-500" />
-            Split Group Expense
-          </DialogTitle>
-        </DialogHeader>
-        
-        <div className="space-y-6 py-4">
-          {/* Basic Details */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
-              <Input 
-                id="description" 
-                value={description} 
-                onChange={(e) => setDescription(e.target.value)} 
-                placeholder="What did you spend on?" 
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="amount">Total Amount</Label>
-              <Input 
-                id="amount" 
-                type="number"
-                step="0.01"
-                value={amount} 
-                onChange={(e) => setAmount(e.target.value)} 
-                placeholder="0.00" 
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
-              <Select value={category} onValueChange={(value) => {
-                setCategory(value);
-                setSubcategory(""); // Reset subcategory when category changes
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="subcategory">Subcategory</Label>
-              <Select 
-                value={subcategory} 
-                onValueChange={setSubcategory}
-                disabled={!category}
+    <AnimatePresence>
+      {isOpen && (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-gradient-to-br from-white to-blue-50/30 border-0 shadow-2xl">
+            <DialogHeader className="space-y-4 pb-6">
+              <motion.div
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center gap-3"
               >
-                <SelectTrigger>
-                  <SelectValue placeholder={category ? "Select subcategory" : "Select category first"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {getSubcategories().map((subcat) => (
-                    <SelectItem key={subcat} value={subcat}>
-                      {subcat.charAt(0).toUpperCase() + subcat.slice(1).replace('-', ' ')}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="split-type">Split Type</Label>
-              <Select value={splitType} onValueChange={setSplitType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="equal">Equal Split</SelectItem>
-                  <SelectItem value="custom">Custom Amounts</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Split Details */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label className="text-base font-medium">Split with ({getSelectedCount()} members)</Label>
-              <div className="flex items-center gap-2">
-                <Calculator className="w-4 h-4 text-slate-500" />
-                <span className="text-sm text-slate-600">
-                  Total: ${getTotalSplitAmount().toFixed(2)} / ${parseFloat(amount || "0").toFixed(2)}
-                </span>
-              </div>
-            </div>
+                <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg">
+                  <Sparkles className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <DialogTitle className="text-2xl font-bold text-slate-900">Split New Expense</DialogTitle>
+                  <p className="text-slate-500">Divide costs fairly among group members</p>
+                </div>
+              </motion.div>
+            </DialogHeader>
             
-            <div className="space-y-3 max-h-60 overflow-y-auto">
-              {splits.map((split) => (
-                <div key={split.user_id} className="flex items-center gap-3 p-3 rounded-lg border">
-                  <Checkbox
-                    checked={split.selected}
-                    onCheckedChange={(checked: boolean) => handleMemberToggle(split.user_id, !!checked)}
-                  />
+            <div className="space-y-6 py-4">
+              {/* Enhanced Basic Details */}
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1 }}
+                className="space-y-4"
+              >
+                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-slate-200/60 shadow-lg">
+                  <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                    <DollarSign className="w-5 h-5 text-green-500" />
+                    Expense Details
+                  </h3>
                   
-                  <Avatar className="w-10 h-10">
-                    <AvatarFallback className="bg-gradient-to-r from-blue-400 to-purple-400 text-white">
-                      {split.user_name.split(' ').map(n => n[0]).join('')}
-                    </AvatarFallback>
-                  </Avatar>
-                  
-                  <div className="flex-1">
-                    <p className="font-medium">{split.user_name}</p>
-                    {split.user_id === currentUserId && (
-                      <Badge variant="outline" className="text-xs">You</Badge>
-                    )}
-                  </div>
-                  
-                  {split.selected && (
-                    <div className="w-24">
-                      {splitType === "equal" ? (
-                        <div className="text-right font-medium">
-                          ${split.amount.toFixed(2)}
-                        </div>
-                      ) : (
-                        <Input
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="description" className="text-slate-700 font-medium">What did you pay for?</Label>
+                      <Input 
+                        id="description" 
+                        value={description} 
+                        onChange={(e) => setDescription(e.target.value)} 
+                        placeholder="e.g., Dinner at Italian restaurant" 
+                        className="rounded-xl border-slate-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all duration-200"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="amount" className="text-slate-700 font-medium">Total Amount</Label>
+                      <div className="relative">
+                        <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Input 
+                          id="amount" 
                           type="number"
                           step="0.01"
-                          value={split.amount}
-                          onChange={(e) => handleAmountChange(split.user_id, e.target.value)}
-                          className="text-right"
-                          placeholder="0.00"
+                          value={amount} 
+                          onChange={(e) => setAmount(e.target.value)} 
+                          placeholder="0.00" 
+                          className="rounded-xl border-slate-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all duration-200 pl-10"
                         />
-                      )}
+                      </div>
                     </div>
-                  )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="category" className="text-slate-700 font-medium">Category</Label>
+                      <Select value={category} onValueChange={(value) => {
+                        setCategory(value);
+                        setSubcategory("");
+                      }}>
+                        <SelectTrigger className="rounded-xl border-slate-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          {categoryOptions.map((cat) => (
+                            <SelectItem key={cat.value} value={cat.value} className="rounded-lg">
+                              <div className="flex items-center gap-2">
+                                <span>{cat.icon}</span>
+                                <span>{cat.label}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="subcategory" className="text-slate-700 font-medium">Subcategory</Label>
+                      <Select 
+                        value={subcategory} 
+                        onValueChange={setSubcategory}
+                        disabled={!category}
+                      >
+                        <SelectTrigger className="rounded-xl border-slate-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+                          <SelectValue placeholder={category ? "Select subcategory" : "Select category first"} />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          {getSubcategories().map((subcat) => (
+                            <SelectItem key={subcat.value} value={subcat.value} className="rounded-lg">
+                              {subcat.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
-              ))}
+              </motion.div>
+
+              {/* Enhanced Split Configuration */}
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 }}
+                className="space-y-4"
+              >
+                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-slate-200/60 shadow-lg">
+                  <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                    <Calculator className="w-5 h-5 text-blue-500" />
+                    Split Configuration
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="split-type" className="text-slate-700 font-medium">How to split?</Label>
+                      <Select value={splitType} onValueChange={setSplitType}>
+                        <SelectTrigger className="rounded-xl border-slate-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="equal" className="rounded-lg">
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span>Equal Split</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="custom" className="rounded-lg">
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                              <span>Custom Amounts</span>
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Amount Summary */}
+                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-slate-50 to-blue-50 rounded-xl border border-slate-200/60">
+                      <div className="flex items-center gap-2">
+                        <Users className="w-5 h-5 text-slate-600" />
+                        <span className="font-medium text-slate-700">
+                          Splitting with {getSelectedCount()} members
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {isAmountValid() ? (
+                          <div className="flex items-center gap-2 text-green-600">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span className="text-sm font-medium">Balanced</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 text-amber-600">
+                            <AlertCircle className="w-4 h-4" />
+                            <span className="text-sm font-medium">
+                              Off by ${getAmountDifference().toFixed(2)}
+                            </span>
+                          </div>
+                        )}
+                        <span className="text-sm text-slate-600 bg-white px-3 py-1 rounded-full shadow-sm">
+                          ${getTotalSplitAmount().toFixed(2)} / ${parseFloat(amount || "0").toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Enhanced Member Selection */}
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3 }}
+                className="space-y-4"
+              >
+                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-slate-200/60 shadow-lg">
+                  <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                    <Users className="w-5 h-5 text-purple-500" />
+                    Select Members
+                  </h3>
+                  
+                  <div className="space-y-3 max-h-64 overflow-y-auto">
+                    {splits.map((split, index) => (
+                      <motion.div 
+                        key={split.user_id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.1 * index }}
+                        className={`flex items-center gap-4 p-4 rounded-xl border-2 transition-all duration-200 ${
+                          split.selected 
+                            ? 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 shadow-md' 
+                            : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <Checkbox
+                          checked={split.selected}
+                          onCheckedChange={(checked: boolean) => handleMemberToggle(split.user_id, !!checked)}
+                          className="data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-blue-500 data-[state=checked]:to-purple-600"
+                        />
+                        
+                        <Avatar className="w-12 h-12 shadow-lg">
+                          <AvatarFallback className="bg-gradient-to-br from-blue-400 to-purple-500 text-white font-semibold">
+                            {split.user_name.split(' ').map(n => n[0]).join('')}
+                          </AvatarFallback>
+                        </Avatar>
+                        
+                        <div className="flex-1">
+                          <p className="font-semibold text-slate-800">{split.user_name}</p>
+                          {split.user_id === currentUserId && (
+                            <Badge variant="outline" className="text-xs bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-green-200">
+                              You
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        {split.selected && (
+                          <div className="w-28">
+                            {splitType === "equal" ? (
+                              <div className="text-right">
+                                <div className="text-xl font-bold text-slate-800">
+                                  ${split.amount.toFixed(2)}
+                                </div>
+                                <div className="text-xs text-slate-500">per person</div>
+                              </div>
+                            ) : (
+                              <Input
+                                type="number"
+                                step="0.01"
+                                value={split.amount}
+                                onChange={(e) => handleAmountChange(split.user_id, e.target.value)}
+                                className="text-right rounded-xl border-slate-200 focus:border-blue-400"
+                                placeholder="0.00"
+                              />
+                            )}
+                          </div>
+                        )}
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
             </div>
-          </div>
-        </div>
-        
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button 
-            onClick={handleSubmit} 
-            disabled={
-              isSubmitting || 
-              !description.trim() || 
-              !amount || 
-              !category || 
-              getSelectedCount() === 0 ||
-              Math.abs(parseFloat(amount || "0") - getTotalSplitAmount()) > 0.01
-            }
-            className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600"
-          >
-            {isSubmitting ? "Creating..." : "Split Expense"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            
+            <DialogFooter className="flex gap-3 pt-6 border-t border-slate-200/60">
+              <Button 
+                variant="outline" 
+                onClick={onClose}
+                className="rounded-full px-6 border-slate-300 hover:bg-slate-50"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSubmit} 
+                disabled={
+                  isSubmitting || 
+                  !description.trim() || 
+                  !amount || 
+                  !category || 
+                  getSelectedCount() === 0 ||
+                  !isAmountValid()
+                }
+                className="rounded-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 shadow-lg hover:shadow-xl transition-all duration-300 px-8"
+              >
+                {isSubmitting ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    Creating...
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" />
+                    Split Expense
+                  </div>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </AnimatePresence>
   );
 }
