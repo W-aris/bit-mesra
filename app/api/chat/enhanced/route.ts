@@ -194,9 +194,86 @@ export async function POST(request: NextRequest) {
         break;
 
       case 'analytics':
-      case 'expense_history': 
-      case 'friend_info': {
-        // Support both single and multiple friends
+      case 'expense_history': {
+        console.log('📊 [ANALYTICS] Processing analytics request:', result.data);
+        
+        // Handle top categories queries
+        if (result.data?.query_type === 'top_categories' || 
+            (result.message && result.message.toLowerCase().includes('top') && result.message.toLowerCase().includes('categor'))) {
+          console.log('📊 [ANALYTICS] Getting top spending categories');
+          
+          try {
+            const { getTopSpendingCategories } = await import('../../../../lib/database-functions');
+            const topCategories = await getTopSpendingCategories(userId, 'this_month', 3);
+            
+            if (topCategories && topCategories.length > 0) {
+              const categoryList = topCategories
+                .map((cat, index) => `${index + 1}. ${cat.category}: $${cat.total}`)
+                .join('\n');
+              
+              const totalSpent = topCategories.reduce((sum, cat) => sum + parseFloat(cat.total), 0);
+              
+              return NextResponse.json({
+                success: true,
+                type: 'analytics_response',
+                data: {
+                  categories: topCategories,
+                  totalSpent,
+                  timeframe: 'this_month'
+                },
+                message: `Here are your top 3 spending categories this month:\n\n${categoryList}\n\nTotal: $${totalSpent.toFixed(2)}`
+              });
+            } else {
+              return NextResponse.json({
+                success: true,
+                type: 'analytics_response',
+                message: "You haven't made any expenses this month yet. Start tracking your spending to see your top categories!"
+              });
+            }
+          } catch (error) {
+            console.error('Error getting top categories:', error);
+            return NextResponse.json({
+              success: true,
+              type: 'analytics_response',
+              message: "I couldn't retrieve your spending categories right now. Please try again."
+            });
+          }
+        }
+        
+        // Handle different types of analytics queries
+        if (result.data?.query_type === 'spending_by_category' || result.data?.category) {
+          // Handle category-specific spending queries like "food spending"
+          const category = result.data.category || result.data.query_category;
+          const timeframe = result.data.timeframe || 'this_month';
+          
+          console.log(`📊 [ANALYTICS] Getting ${category} spending for ${timeframe}`);
+          
+          try {
+            const { getSpendingByCategory } = await import('../../../../lib/database-functions');
+            const spending = await getSpendingByCategory(userId, category, timeframe);
+            
+            return NextResponse.json({
+              success: true,
+              type: 'analytics_response',
+              data: {
+                category,
+                timeframe,
+                amount: spending.total,
+                breakdown: spending.breakdown || []
+              },
+              message: `You spent $${spending.total} on ${category} ${timeframe === 'this_month' ? 'this month' : timeframe}.`
+            });
+          } catch (error) {
+            console.error('Error getting category spending:', error);
+            return NextResponse.json({
+              success: true,
+              type: 'analytics_response',
+              message: `I couldn't retrieve your ${category} spending data right now. Please try again.`
+            });
+          }
+        }
+        
+        // Handle friend balance queries (existing logic)
         let friendsToCheck = [];
         if (Array.isArray(result.data)) {
           friendsToCheck = result.data;
@@ -205,32 +282,81 @@ export async function POST(request: NextRequest) {
         } else if (result.data?.friend) {
           friendsToCheck = [{ friend: result.data.friend, query_type: result.data.query_type || 'owes' }];
         }
-        // Find friend IDs by name (case-insensitive)
-        const friendResults = [];
-        for (const entry of friendsToCheck) {
-          const friendName = entry.friend;
-          console.log(friendName);
-          // Use friendsArray for lookup
-          const friendObj = friendsArray.find((f: any) => f.name.toLowerCase() === friendName.toLowerCase());
-          if (!friendObj) {
-            friendResults.push({ friend: friendName, error: 'Friend not found' });
-            continue;
+        
+        if (friendsToCheck.length > 0) {
+          // Find friend IDs by name (case-insensitive)
+          const friendResults = [];
+          for (const entry of friendsToCheck) {
+            const friendName = entry.friend;
+            console.log(friendName);
+            // Use friendsArray for lookup
+            const friendObj = friendsArray.find((f: any) => f.name.toLowerCase() === friendName.toLowerCase());
+            if (!friendObj) {
+              friendResults.push({ friend: friendName, error: 'Friend not found' });
+              continue;
+            }
+            const { getFriendBalance } = await import('../../../../lib/database-functions');
+            const balance = await getFriendBalance(userId, friendObj.id);
+            friendResults.push({
+              friend: friendObj.name,
+              friendId: friendObj.id,
+              balance,
+              message: balance > 0 ? `${friendObj.name} owes you $${balance}` : balance < 0 ? `You owe ${friendObj.name} $${-balance}` : `You and ${friendObj.name} are settled up.`
+            });
           }
-          const { getFriendBalance } = await import('../../../../lib/database-functions');
-          const balance = await getFriendBalance(userId, friendObj.id);
-          friendResults.push({
-            friend: friendObj.name,
-            friendId: friendObj.id,
-            balance,
-            message: balance > 0 ? `${friendObj.name} owes you $${balance}` : balance < 0 ? `You owe ${friendObj.name} $${-balance}` : `You and ${friendObj.name} are settled up.`
+          return NextResponse.json({
+            success: true,
+            type: 'friend_info',
+            results: friendResults,
+            message: friendResults.map(r => r.message).join(' ')
           });
         }
+        
+        // Fallback for general analytics
         return NextResponse.json({
           success: true,
-          type: 'friend_info',
-          results: friendResults,
-          message: friendResults.map(r => r.message).join(' ')
+          type: 'analytics_response',
+          message: result.message || "I can help you with spending analytics. Try asking about specific categories like 'food' or 'transport'."
         });
+      }
+
+      case 'friend_info': {
+        // Handle friend balance queries
+        let friendsToCheck = [];
+        if (Array.isArray(result.data)) {
+          friendsToCheck = result.data;
+        } else if (result.data?.friends) {
+          friendsToCheck = result.data.friends.map((name: string) => ({ friend: name, query_type: result.data.query_type || 'owes' }));
+        } else if (result.data?.friend) {
+          friendsToCheck = [{ friend: result.data.friend, query_type: result.data.query_type || 'owes' }];
+        }
+        
+        if (friendsToCheck.length > 0) {
+          const friendResults = [];
+          for (const entry of friendsToCheck) {
+            const friendName = entry.friend;
+            const friendObj = friendsArray.find((f: any) => f.name.toLowerCase() === friendName.toLowerCase());
+            if (!friendObj) {
+              friendResults.push({ friend: friendName, error: 'Friend not found' });
+              continue;
+            }
+            const { getFriendBalance } = await import('../../../../lib/database-functions');
+            const balance = await getFriendBalance(userId, friendObj.id);
+            friendResults.push({
+              friend: friendObj.name,
+              friendId: friendObj.id,
+              balance,
+              message: balance > 0 ? `${friendObj.name} owes you $${balance}` : balance < 0 ? `You owe ${friendObj.name} $${-balance}` : `You and ${friendObj.name} are settled up.`
+            });
+          }
+          return NextResponse.json({
+            success: true,
+            type: 'friend_info',
+            results: friendResults,
+            message: friendResults.map(r => r.message).join(' ')
+          });
+        }
+        break;
       }
 
       default:

@@ -557,3 +557,125 @@ export async function getChildSpendingByCategory(childId: string, startDate?: st
   const result = await db.query(query, values);
   return result.rows;
 }
+
+// Get spending by specific category for a timeframe
+export async function getSpendingByCategory(userId: string, category: string, timeframe: string = 'this_month') {
+  const db = await connectToPostgres();
+  
+  // Calculate date range based on timeframe
+  let startDate: Date;
+  let endDate: Date = new Date();
+  
+  switch (timeframe) {
+    case 'this_month':
+      startDate = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+      break;
+    case 'last_month':
+      startDate = new Date(endDate.getFullYear(), endDate.getMonth() - 1, 1);
+      endDate = new Date(endDate.getFullYear(), endDate.getMonth(), 0);
+      break;
+    case 'this_year':
+      startDate = new Date(endDate.getFullYear(), 0, 1);
+      break;
+    case 'last_30_days':
+      startDate = new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+      break;
+    default:
+      startDate = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+  }
+  
+  // Get total spending for the category
+  const totalQuery = `
+    SELECT COALESCE(SUM(e.amount), 0) as total
+    FROM expenses e
+    WHERE e.user_id = $1 
+    AND LOWER(e.category) = LOWER($2)
+    AND e.created_at BETWEEN $3 AND $4
+  `;
+  
+  const totalResult = await db.query(totalQuery, [userId, category, startDate, endDate]);
+  const total = parseFloat(totalResult.rows[0]?.total || '0');
+  
+  // Get breakdown by subcategory
+  const breakdownQuery = `
+    SELECT 
+      e.subcategory,
+      COALESCE(SUM(e.amount), 0) as amount,
+      COUNT(*) as count
+    FROM expenses e
+    WHERE e.user_id = $1 
+    AND LOWER(e.category) = LOWER($2)
+    AND e.created_at BETWEEN $3 AND $4
+    GROUP BY e.subcategory
+    ORDER BY amount DESC
+  `;
+  
+  const breakdownResult = await db.query(breakdownQuery, [userId, category, startDate, endDate]);
+  const breakdown = breakdownResult.rows.map(row => ({
+    subcategory: row.subcategory || 'Other',
+    amount: parseFloat(row.amount),
+    count: parseInt(row.count)
+  }));
+  
+  return {
+    total: total.toFixed(2),
+    breakdown,
+    timeframe,
+    category,
+    dateRange: {
+      start: startDate.toISOString(),
+      end: endDate.toISOString()
+    }
+  };
+}
+
+// Get top spending categories for a user
+export async function getTopSpendingCategories(userId: string, timeframe: string = 'this_month', limit: number = 5) {
+  const db = await connectToPostgres();
+  
+  // Calculate date range
+  const now = new Date();
+  let startDate: Date;
+  let endDate: Date = new Date(now);
+  
+  switch (timeframe) {
+    case 'this_month':
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      break;
+    case 'last_month':
+      startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+      break;
+    case 'this_year':
+      startDate = new Date(now.getFullYear(), 0, 1);
+      break;
+    default:
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+  
+  const query = `
+    SELECT 
+      category,
+      COUNT(*) as transaction_count,
+      SUM(amount) as total,
+      AVG(amount) as average
+    FROM expenses 
+    WHERE user_id = $1 
+      AND created_at >= $2 
+      AND created_at <= $3
+      AND category IS NOT NULL
+      AND category != ''
+    GROUP BY category
+    ORDER BY total DESC
+    LIMIT $4
+  `;
+  
+  const result = await db.query(query, [userId, startDate.toISOString(), endDate.toISOString(), limit]);
+  
+  return result.rows.map(row => ({
+    category: row.category,
+    total: parseFloat(row.total).toFixed(2),
+    transactionCount: parseInt(row.transaction_count),
+    average: parseFloat(row.average).toFixed(2)
+  }));
+}

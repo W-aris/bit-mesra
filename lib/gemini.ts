@@ -232,8 +232,22 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
         };
       }
       
-      const parsedResponse = JSON.parse(jsonMatch[0]);
-      console.log('Parsed Gemini response:', parsedResponse);
+      let parsedResponse;
+      try {
+        // Clean the JSON before parsing
+        const cleanedJson = this.cleanAndValidateJson(jsonMatch[0]);
+        parsedResponse = JSON.parse(cleanedJson);
+        console.log('Parsed Gemini response:', parsedResponse);
+      } catch (parseError) {
+        console.error('JSON parsing error in processUserMessage:', parseError);
+        console.error('Problematic JSON:', jsonMatch[0]);
+        return {
+          type: 'unknown',
+          intent: 'JSON parsing failed',
+          message: "I had trouble understanding your request. Please try rephrasing it."
+        };
+      }
+      
       return parsedResponse as QueryResult;
       
     } catch (error) {
@@ -403,6 +417,46 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
     }
   }
 
+  // Advanced JSON cleaning and validation method
+  private cleanAndValidateJson(rawJson: string): string {
+    let cleaned = rawJson;
+    
+    // Basic cleaning
+    cleaned = cleaned
+      .replace(/,(\s*[}\]])/g, '$1') // Remove trailing commas
+      .replace(/[\u201C\u201D]/g, '"') // Replace smart quotes
+      .replace(/[\u2018\u2019]/g, "'") // Replace smart apostrophes
+      .replace(/([{,]\s*)(\w+):/g, '$1"$2":') // Quote unquoted keys
+      .replace(/:\s*'([^']*)'/g, ': "$1"') // Replace single quotes with double quotes
+      .replace(/undefined/g, 'null') // Replace undefined with null
+      .replace(/NaN/g, '0') // Replace NaN with 0
+      .trim();
+    
+    // Advanced cleaning for common Gemini issues
+    cleaned = cleaned
+      .replace(/(\d+)\s*\.\s*/g, '$1.0') // Fix incomplete decimals like "25."
+      .replace(/\.\s*(\d+)/g, '.$1') // Fix spaced decimals like ". 50"
+      .replace(/([^0-9])\s*\.\s*([^0-9])/g, '$1$2') // Remove stray periods
+      .replace(/,\s*}/g, '}') // Remove trailing commas before closing braces
+      .replace(/,\s*]/g, ']') // Remove trailing commas before closing brackets
+      .replace(/}\s*,\s*]/g, '}]') // Fix object-array comma issues
+      .replace(/"\s*:\s*"/g, '": "') // Normalize spacing around colons
+      .replace(/"\s*,\s*"/g, '", "'); // Normalize spacing around commas
+    
+    // Validate basic JSON structure
+    const braceCount = (cleaned.match(/\{/g) || []).length - (cleaned.match(/\}/g) || []).length;
+    const bracketCount = (cleaned.match(/\[/g) || []).length - (cleaned.match(/\]/g) || []).length;
+    
+    if (braceCount !== 0) {
+      console.warn(`JSON has unmatched braces: ${braceCount} extra opening braces`);
+    }
+    if (bracketCount !== 0) {
+      console.warn(`JSON has unmatched brackets: ${bracketCount} extra opening brackets`);
+    }
+    
+    return cleaned;
+  }
+
   async splitExpense(
     description: string,
     friends: Friend[],
@@ -459,23 +513,37 @@ Category Guidelines:
 
 IMPORTANT: For percentage-based splits, calculate each amount directly and trust the math.
 
-Respond with a JSON object in this exact format:
+CRITICAL JSON REQUIREMENTS:
+- Use double quotes for all strings, never single quotes
+- Do not use trailing commas
+- Ensure all JSON syntax is valid
+- Always include all required fields
+- Numbers must be valid (no NaN, Infinity)
+
+Respond with a JSON object in this EXACT format (no additional text before or after):
 {
   "description": "cleaned up description",
   "category": "main category (Entertainment, Food, Transportation, etc.)",
   "subcategory": "specific item or null if not applicable",
-  "totalAmount": number,
+  "totalAmount": 0.00,
   "currency": "USD",
   "splits": [
     {
-      "userId": "user_id",
-      "userName": "user_name", 
-      "amount": number,
-      "percentage": number
+      "userId": "user_id_string",
+      "userName": "user_name_string", 
+      "amount": 0.00,
+      "percentage": 0.00
     }
   ],
   "reasoning": "explanation of splitting logic"
 }
+
+VALIDATION CHECKLIST:
+✓ All strings use double quotes
+✓ No trailing commas
+✓ All numbers are valid decimals
+✓ All required fields included
+✓ Valid JSON syntax
 `;
 
     try {
@@ -483,13 +551,74 @@ Respond with a JSON object in this exact format:
       const response = await result.response;
       const text = response.text();
       
-      // Extract JSON from the response
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      console.log('Raw Gemini response for expense splitting:', text);
+      
+      // Extract JSON from the response with better error handling
+      let jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) {
-        throw new Error('No valid JSON found in AI response');
+        // Try to find JSON between ```json blocks
+        const codeBlockMatch = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+        if (codeBlockMatch) {
+          jsonMatch = [codeBlockMatch[1]];
+        } else {
+          throw new Error('No valid JSON found in AI response');
+        }
       }
       
-      const parsedResponse = JSON.parse(jsonMatch[0]);
+      let rawJson = jsonMatch[0];
+      console.log('Extracted JSON string:', rawJson);
+      
+      // Advanced JSON cleaning and validation
+      rawJson = this.cleanAndValidateJson(rawJson);
+      console.log('Cleaned JSON string:', rawJson);
+      
+      let parsedResponse: any;
+      try {
+        parsedResponse = JSON.parse(rawJson);
+      } catch (parseError: any) {
+        console.error('JSON parse error:', parseError);
+        console.error('Problematic JSON:', rawJson);
+        
+        // Try to extract just the essential parts if JSON is malformed
+        try {
+          // Fallback: try to extract splits array manually
+          const splitsMatch = rawJson.match(/"splits":\s*\[([\s\S]*?)\]/);
+          if (splitsMatch) {
+            const splitsContent = splitsMatch[1];
+            console.log('Attempting manual splits extraction:', splitsContent);
+            
+            // Create a minimal valid structure
+            parsedResponse = {
+              splits: [] as any[],
+              reasoning: "Parsed from malformed JSON"
+            };
+            
+            // Parse individual split objects
+            const splitObjects = splitsContent.match(/\{[^}]*\}/g);
+            if (splitObjects) {
+              for (const splitObj of splitObjects) {
+                try {
+                  const cleanSplitObj = splitObj
+                    .replace(/,(\s*})/g, '$1')
+                    .replace(/([{,]\s*)(\w+):/g, '$1"$2":');
+                  const split = JSON.parse(cleanSplitObj);
+                  parsedResponse.splits.push(split);
+                } catch (splitError) {
+                  console.error('Error parsing split object:', splitError, splitObj);
+                }
+              }
+            }
+          } else {
+            throw new Error('Cannot extract splits from malformed JSON');
+          }
+        } catch (fallbackError: any) {
+          const parseMsg = parseError instanceof Error ? parseError.message : 'Unknown parse error';
+          const fallbackMsg = fallbackError instanceof Error ? fallbackError.message : 'Unknown fallback error';
+          throw new Error(`JSON parsing failed: ${parseMsg}. Fallback also failed: ${fallbackMsg}`);
+        }
+      }
+      
+      console.log('Successfully parsed response:', parsedResponse);
       
       // Validate the response structure
       if (!parsedResponse.splits || !Array.isArray(parsedResponse.splits)) {

@@ -1186,9 +1186,9 @@ Try it now! What expense would you like to split?`,
                   <button type="button" className="text-gray-400 hover:text-gray-200 px-1" onClick={() => setRenamingChatId(null)}>Cancel</button>
                 </form>
               ) : (
-                <button
+                <div
                   onClick={() => handleSelectChat(chat.id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-200 ${chatId === chat.id ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
+                  className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-200 cursor-pointer ${chatId === chat.id ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-medium truncate">{chat.title}</span>
@@ -1208,7 +1208,7 @@ Try it now! What expense would you like to split?`,
                     </div>
                   </div>
                   <div className="text-xs text-gray-400">{new Date(chat.lastUpdated).toLocaleString()}</div>
-                </button>
+                </div>
               )}
             </div>
           ))}
@@ -1237,6 +1237,7 @@ Try it now! What expense would you like to split?`,
             if (message.type === "confirmation") {
       return (
         <ExpenseConfirmation
+                    key={message.id}
                     data={message.data}
                     onConfirm={(confirmed) => handleConfirmation(confirmed)}
                     onCancel={(confirmed) => handleConfirmation(confirmed)}
