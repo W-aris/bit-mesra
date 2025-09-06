@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserByEmail, getUserByPhone, addFriend } from '../../../../lib/database-functions';
+import { getUserByEmail, getUserByPhone, addFriend, checkFriendshipExists } from '../../../../lib/database-functions';
+import { cache, cacheKeys } from '../../../../lib/redis';
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,9 +37,21 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
+    // Check if friendship already exists
+    const friendshipExists = await checkFriendshipExists(userId, existingUser.id);
+    if (friendshipExists) {
+      return NextResponse.json({ 
+        error: `${existingUser.name} is already in your friends list.` 
+      }, { status: 400 });
+    }
+
     // Add friend relationship (bidirectional)
     await addFriend(userId, existingUser.id);
     await addFriend(existingUser.id, userId);
+    
+    // Invalidate cache for both users
+    await cache.del(cacheKeys.friends(userId));
+    await cache.del(cacheKeys.friends(existingUser.id));
     
     // Remove password from response for security
     const { password, ...friendData } = existingUser;
@@ -51,8 +64,19 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('Error adding friend:', error);
+    
+    // Provide more specific error message based on the error
+    let errorMessage = 'Failed to add friend. Please try again.';
+    
+    // Check if it's a database constraint error (duplicate entry)
+    if (error && typeof error === 'object' && 'code' in error) {
+      if (error.code === '23505') { // PostgreSQL unique violation
+        errorMessage = 'This person is already in your friends list.';
+      }
+    }
+    
     return NextResponse.json({ 
-      error: 'Failed to add friend. They might already be in your friends list.' 
+      error: errorMessage
     }, { status: 500 });
   }
 }

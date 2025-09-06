@@ -35,6 +35,14 @@ export async function deleteFriend(userId: string, friendId: string) {
   return result.rows[0];
 }
 
+// Check if friendship already exists
+export async function checkFriendshipExists(userId: string, friendId: string) {
+  const db = await connectToPostgres();
+  const query = `SELECT 1 FROM friends WHERE user_id = $1 AND friend_id = $2 LIMIT 1`;
+  const result = await db.query(query, [userId, friendId]);
+  return result.rows.length > 0;
+}
+
 // List all friends for a user
 export async function listFriends(userId: string) {
   const db = await connectToPostgres();

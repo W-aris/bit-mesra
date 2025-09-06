@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,13 +17,23 @@ import {
   MoreVertical,
   X,
   Check,
-  AlertCircle
+  AlertCircle,
+  UserMinus,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogFooter, 
+  DialogHeader, 
+  DialogTitle 
+} from '@/components/ui/dialog';
 
 interface Friend {
   id: string;
@@ -40,11 +50,27 @@ interface User {
   phone?: string;
 }
 
+interface Balance {
+  userId: string;
+  userName: string;
+  owesYou: number;
+  youOwe: number;
+  netBalance: number;
+  expenses: Array<{
+    description: string;
+    amount: number;
+    type: 'owes_you' | 'you_owe';
+    date: string;
+    category: string;
+  }>;
+}
+
 export default function Friends() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [friends, setFriends] = useState<Friend[]>([]);
+  const [balances, setBalances] = useState<Balance[]>([]);
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,6 +81,14 @@ export default function Friends() {
   const [searchResults, setSearchResults] = useState<Friend[]>([]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // Dropdown and removal state
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
+  const [friendToRemove, setFriendToRemove] = useState<Friend | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removalSuccess, setRemovalSuccess] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Check authentication on component mount
   useEffect(() => {
@@ -82,8 +116,23 @@ export default function Friends() {
   useEffect(() => {
     if (user) {
       loadFriends();
+      loadBalances();
     }
   }, [user]);
+
+  // Handle clicks outside dropdown
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const loadFriends = async () => {
     if (!user) return;
@@ -113,6 +162,25 @@ export default function Friends() {
       setFriends([]); // Set empty array as fallback
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadBalances = async () => {
+    if (!user) return;
+    
+    try {
+      const response = await fetch(`/api/balances?userId=${user.id}`);
+      const data = await response.json();
+      
+      if (response.ok && data.success && Array.isArray(data.balances)) {
+        setBalances(data.balances);
+      } else {
+        console.error('Balances API error:', data);
+        setBalances([]);
+      }
+    } catch (error) {
+      console.error('Error loading balances:', error);
+      setBalances([]);
     }
   };
 
@@ -147,8 +215,12 @@ export default function Friends() {
         setFriendPhone('');
         setShowAddForm(false);
         
-        // Reload friends list
-        await loadFriends();
+        // Small delay to ensure backend operations complete
+        setTimeout(async () => {
+          // Reload friends list and balances
+          await loadFriends();
+          await loadBalances();
+        }, 100);
       } else {
         setError(result.error || 'Failed to add friend');
       }
@@ -176,6 +248,66 @@ export default function Friends() {
     } catch (error) {
       console.error('Error searching users:', error);
     }
+  };
+
+  const handleRemoveFriend = async () => {
+    if (!friendToRemove || !user) return;
+
+    try {
+      setRemoving(true);
+      setError('');
+
+      const response = await fetch('/api/friends', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          friendId: friendToRemove.id,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        setRemovalSuccess(`${friendToRemove.name} has been removed from your friends list`);
+        setShowRemoveDialog(false);
+        setFriendToRemove(null);
+        setOpenDropdown(null);
+        
+        // Small delay to ensure backend operations complete
+        setTimeout(async () => {
+          // Reload friends list and balances
+          await loadFriends();
+          await loadBalances();
+        }, 100);
+      } else {
+        setError(result.error || 'Failed to remove friend');
+      }
+    } catch (error) {
+      console.error('Error removing friend:', error);
+      setError('Failed to remove friend. Please try again.');
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  const openRemoveDialog = (friend: Friend) => {
+    // Check if this friend owes money
+    const friendBalance = balances.find(b => b.userId === friend.id);
+    const owedAmount = friendBalance ? friendBalance.netBalance : 0;
+    
+    if (owedAmount > 0) {
+      // Friend owes money, show warning
+      setError(`Cannot remove ${friend.name}. They owe you $${owedAmount.toFixed(2)}. Please settle the balance first before removing them as a friend.`);
+      setOpenDropdown(null);
+      return;
+    }
+    
+    setFriendToRemove(friend);
+    setShowRemoveDialog(true);
+    setOpenDropdown(null);
   };
 
   const filteredFriends = friends.filter(friend => 
@@ -323,6 +455,25 @@ export default function Friends() {
               </button>
             </motion.div>
           )}
+
+          {removalSuccess && (
+            <motion.div 
+              className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl mb-6 flex items-center gap-3"
+              initial={{ opacity: 0, scale: 0.95, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: -10 }}
+              transition={{ duration: 0.3 }}
+            >
+              <UserMinus className="h-5 w-5 text-red-500" />
+              <span className="font-medium">{removalSuccess}</span>
+              <button 
+                onClick={() => setRemovalSuccess('')}
+                className="ml-auto text-red-500 hover:text-red-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </motion.div>
+          )}
         </AnimatePresence>
 
         {/* Add Friend Form */}
@@ -417,6 +568,7 @@ export default function Friends() {
                       setShowAddForm(false);
                       setError('');
                       setSuccess('');
+                      setRemovalSuccess('');
                       setFriendEmail('');
                       setFriendPhone('');
                     }}
@@ -489,13 +641,39 @@ export default function Friends() {
                           </div>
                         </div>
                         
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors"
-                        >
-                          <MoreVertical className="h-4 w-4 text-slate-600" />
-                        </motion.button>
+                        <div className="relative" ref={openDropdown === friend.id ? dropdownRef : null}>
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => setOpenDropdown(openDropdown === friend.id ? null : friend.id)}
+                            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors"
+                          >
+                            <MoreVertical className="h-4 w-4 text-slate-600" />
+                          </motion.button>
+                          
+                          {/* Dropdown Menu */}
+                          <AnimatePresence>
+                            {openDropdown === friend.id && (
+                              <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                                transition={{ duration: 0.2 }}
+                                className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-200 z-10"
+                              >
+                                <div className="py-2">
+                                  <button
+                                    onClick={() => openRemoveDialog(friend)}
+                                    className="w-full px-4 py-3 text-left flex items-center gap-3 hover:bg-red-50 transition-colors text-red-600 hover:text-red-700"
+                                  >
+                                    <UserMinus className="h-4 w-4" />
+                                    <span className="font-medium">Remove Friend</span>
+                                  </button>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
                       </div>
                       
                       {/* Contact Info */}
@@ -600,6 +778,55 @@ export default function Friends() {
           </motion.div>
         )}
       </div>
+
+      {/* Remove Friend Confirmation Dialog */}
+      <Dialog open={showRemoveDialog} onOpenChange={setShowRemoveDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              <div className="bg-red-100 p-2 rounded-lg">
+                <Trash2 className="h-5 w-5 text-red-600" />
+              </div>
+              Remove Friend
+            </DialogTitle>
+            <DialogDescription className="text-left pt-2">
+              Are you sure you want to remove <strong>{friendToRemove?.name}</strong> from your friends list? 
+              This action cannot be undone and you will need to add them again if you want to split expenses together.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-3">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowRemoveDialog(false);
+                setFriendToRemove(null);
+                setError('');
+                setRemovalSuccess('');
+              }}
+              disabled={removing}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleRemoveFriend}
+              disabled={removing}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {removing ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
+                  Removing...
+                </>
+              ) : (
+                <>
+                  <UserMinus className="h-4 w-4 mr-2" />
+                  Remove Friend
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

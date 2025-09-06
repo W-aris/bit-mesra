@@ -85,12 +85,20 @@ export async function DELETE(request: NextRequest) {
     if (!userId || !friendId) {
       return NextResponse.json({ error: 'userId and friendId are required' }, { status: 400 });
     }
-    // Delete friend from DB
+    // Delete friend from DB (bidirectional)
     const { deleteFriend } = await import('../../../lib/database-functions');
-    const result = await deleteFriend(userId, friendId);
-    // Invalidate cache
+    const result1 = await deleteFriend(userId, friendId);
+    const result2 = await deleteFriend(friendId, userId);
+    
+    // Invalidate cache for both users
     await cache.del(cacheKeys.friends(userId));
-    return NextResponse.json({ success: true, result });
+    await cache.del(cacheKeys.friends(friendId));
+    
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Friend relationship removed successfully',
+      result: { removed: result1 || result2 } 
+    });
   } catch (error) {
     console.error('Error deleting friend:', error);
     return NextResponse.json({ success: false, error: 'Failed to delete friend' }, { status: 500 });
