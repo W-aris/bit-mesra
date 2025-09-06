@@ -93,6 +93,7 @@ const ExpenseDetailModal: React.FC<{
   const userSplit = expense.splits.find(split => split.user_id === currentUserId);
 
   return (
+    
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
