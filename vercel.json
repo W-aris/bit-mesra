@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "installCommand": "npm install",
+  "devCommand": "npm run dev:next",
+  "regions": ["iad1"],
+  "functions": {
+    "app/api/**/*.ts": {
+      "maxDuration": 60
+    }
+  },
+  "env": {
+    "DATABASE_URL": "@database_url",
+    "NEON_DATABASE_URL": "@neon_database_url",
+    "GEMINI_API_KEY": "@gemini_api_key",
+    "GEMINI_API_KEY_2": "@gemini_api_key_2",
+    "GEMINI_API_KEY_3": "@gemini_api_key_3",
+    "AWS_REGION": "@aws_region",
+    "AWS_ACCESS_KEY_ID": "@aws_access_key_id",
+    "AWS_SECRET_ACCESS_KEY": "@aws_secret_access_key",
+    "AWS_S3_BUCKET_NAME": "@aws_s3_bucket_name",
+    "UPSTASH_REDIS_REST_URL": "@upstash_redis_rest_url",
+    "UPSTASH_REDIS_REST_TOKEN": "@upstash_redis_rest_token",
+    "JWT_SECRET": "@jwt_secret",
+    "EMAIL_USER": "@email_user",
+    "EMAIL_PASS": "@email_pass",
+    "PHONEPE_MERCHANT_ID": "@phonepe_merchant_id",
+    "PHONEPE_SALT_KEY": "@phonepe_salt_key",
+    "PHONEPE_SALT_INDEX": "@phonepe_salt_index",
+    "PHONEPE_BASE_URL": "@phonepe_base_url",
+    "PHONEPE_CALLBACK_BASE_URL": "@phonepe_callback_base_url",
+    "PHONEPE_ENVIRONMENT": "@phonepe_environment",
+    "TWILIO_ACCOUNT_SID": "@twilio_account_sid",
+    "TWILIO_AUTH_TOKEN": "@twilio_auth_token",
+    "TWILIO_PHONE_NUMBER": "@twilio_phone_number"
+  },
+  "build": {
+    "env": {
+      "SKIP_BUILD_STATIC_GENERATION": "true",
+      "NEXT_IGNORE_ESLINT": "true",
+      "NEXT_IGNORE_TYPESCRIPT_ERRORS": "true"
+    }
+  },
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, PUT, DELETE, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Authorization"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/signin",
+      "permanent": false
+    }
+  ]
+}
