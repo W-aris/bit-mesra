@@ -15,6 +15,7 @@ export interface ExpenseSplit {
     percentage: number;
   }[];
   reasoning: string;
+  error?: string; // Add error field for validation issues
 }
 
 export interface Friend {
@@ -29,6 +30,7 @@ export interface QueryResult {
   data?: any;
   needsConfirmation?: boolean;
   message?: string;
+  error?: string; // Add error field
 }
 
 export interface AnalyticsQuery {
@@ -43,76 +45,75 @@ export class GeminiExpenseAssistant {
   private model;
 
   constructor() {
-    this.model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
+    this.model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
   }
 
   async processUserMessage(
-  message: string,
-  userContext: {
-    userId: string;
-    userName: string;
-    friends: Friend[];
-    conversationHistory?: any[];
-    pendingConfirmation?: any;
-  }
-): Promise<QueryResult> {
-  console.log('Gemini processUserMessage called with:', { message, userContext });
-  console.log(userContext.friends, "Friends");
-  
-  
-  // Check if this message is responding to a pending confirmation
-  if (userContext.pendingConfirmation && (
-    message.toLowerCase().includes('yes') || 
-    message.toLowerCase().includes('confirm') ||
-    message.toLowerCase().includes('correct') ||
-    message.toLowerCase().includes('looks good') ||
-    message.toLowerCase().includes('ok') ||
-    message.toLowerCase().includes('sure')
-  )) {
-    return {
-      type: 'expense_split',
-      intent: 'User confirmed the expense split',
-      data: userContext.pendingConfirmation,
-      needsConfirmation: false
-    };
-  }
+    message: string,
+    userContext: {
+      userId: string;
+      userName: string;
+      friends: Friend[];
+      conversationHistory?: any[];
+      pendingConfirmation?: any;
+    }
+  ): Promise<QueryResult> {
+    console.log('Gemini processUserMessage called with:', { message, userContext });
+    console.log(userContext.friends, "Friends");
+    
+    // Check if this message is responding to a pending confirmation
+    if (userContext.pendingConfirmation && (
+      message.toLowerCase().includes('yes') || 
+      message.toLowerCase().includes('confirm') ||
+      message.toLowerCase().includes('correct') ||
+      message.toLowerCase().includes('looks good') ||
+      message.toLowerCase().includes('ok') ||
+      message.toLowerCase().includes('sure')
+    )) {
+      return {
+        type: 'expense_split',
+        intent: 'User confirmed the expense split',
+        data: userContext.pendingConfirmation,
+        needsConfirmation: false
+      };
+    }
 
-  // Check if this message is modifying a pending confirmation
-  if (userContext.pendingConfirmation && (
-    message.toLowerCase().includes('no') ||
-    message.toLowerCase().includes('wrong') ||
-    message.toLowerCase().includes('change') ||
-    message.toLowerCase().includes('should be') ||
-    message.toLowerCase().includes('subcategory')
-  )) {
-    // Handle subcategory changes
-    if (message.toLowerCase().includes('subcategory')) {
-      const subcategoryMatch = message.match(/subcategory.*should be\s+(\w+)/i) || 
-                             message.match(/should be\s+(\w+)/i) ||
-                             message.match(/no.*(\w+)/i);
-      
-      if (subcategoryMatch) {
-        const newSubcategory = subcategoryMatch[1];
-        const updatedExpense = {
-          ...userContext.pendingConfirmation,
-          subcategory: newSubcategory
-        };
+    // Check if this message is modifying a pending confirmation
+    if (userContext.pendingConfirmation && (
+      message.toLowerCase().includes('no') ||
+      message.toLowerCase().includes('wrong') ||
+      message.toLowerCase().includes('change') ||
+      message.toLowerCase().includes('should be') ||
+      message.toLowerCase().includes('subcategory')
+    )) {
+      // Handle subcategory changes
+      if (message.toLowerCase().includes('subcategory')) {
+        const subcategoryMatch = message.match(/subcategory.*should be\s+(\w+)/i) || 
+                               message.match(/should be\s+(\w+)/i) ||
+                               message.match(/no.*(\w+)/i);
         
-        return {
-          type: 'expense_split',
-          intent: `User wants to change subcategory to ${newSubcategory}`,
-          data: updatedExpense,
-          needsConfirmation: true,
-          message: `Updated subcategory to "${newSubcategory}". Does this look correct now?`
-        };
+        if (subcategoryMatch) {
+          const newSubcategory = subcategoryMatch[1];
+          const updatedExpense = {
+            ...userContext.pendingConfirmation,
+            subcategory: newSubcategory
+          };
+          
+          return {
+            type: 'expense_split',
+            intent: `User wants to change subcategory to ${newSubcategory}`,
+            data: updatedExpense,
+            needsConfirmation: true,
+            message: `Updated subcategory to "${newSubcategory}". Does this look correct now?`
+          };
+        }
       }
     }
-  }
 
-  // Include conversation history in the prompt for better context
-  let conversationContext = '';
-  if (userContext.conversationHistory && userContext.conversationHistory.length > 0) {
-    conversationContext = `
+    // Include conversation history in the prompt for better context
+    let conversationContext = '';
+    if (userContext.conversationHistory && userContext.conversationHistory.length > 0) {
+      conversationContext = `
 Recent conversation:
 ${userContext.conversationHistory.map(msg => 
   `${msg.type === 'user' ? 'User' : 'Assistant'}: ${msg.content}`
@@ -120,9 +121,9 @@ ${userContext.conversationHistory.map(msg =>
 
 Current message: "${message}"
 `;
-  }
-  
-  const prompt = `
+    }
+    
+    const prompt = `
 You are an AI expense management assistant. Analyze the user's message and determine what they want to do.
 
 ${conversationContext || `User message: "${message}"`}
@@ -134,13 +135,20 @@ Classify the message into one of these categories and extract relevant informati
 1. EXPENSE_SPLIT: User wants to split an expense
    - Extract: description, amount, friends involved, category
    - Format: expense splitting request
-   - USER REFERENCE HANDLING: "me", "myself", "I" always refer to current user (${userContext.userName})
-   - Current user is automatically included - don't treat them as a friend to search for
-   - Examples: "split between me and John" = split between ${userContext.userName} and John
-   - PERCENTAGE SPLITS: If message contains percentages like "John (30%)", "Mary (25%)", "rest on me"
-     * This is a percentage-based split - extract EXACT percentages mentioned
-     * Do NOT convert to equal splits when percentages are specified
-     * Examples: "split $100 with John (30%) and rest on me", "dinner $60 with Alice (40%) Bob (60%)"
+   
+   CRITICAL USER INCLUSION RULES:
+   - "me", "myself", "I" always refer to current user (${userContext.userName})
+   - "split between X and Y" = ONLY X and Y are included (current user NOT included)
+   - "split with X and Y" = current user + X + Y are included
+   - "split between me and X" = current user + X are included
+   - "split $500 between 2 people" = find 2 people from friends list (current user NOT included)
+   - "split among us 3" or "split between us" = current user IS included
+   
+   PERCENTAGE SPLITS: If message contains percentages like "John (30%)", "Mary (25%)", "rest on me"
+   - Extract EXACT percentages mentioned
+   - Do NOT convert to equal splits when percentages are specified
+   - Validate that percentages add up to 100% or less
+   - If percentages exceed 100%, flag as error
 
 2. ANALYTICS: User wants spending analytics/insights
    - Extract: timeframe (this month, last month, etc.), category, subcategory, friend
@@ -171,118 +179,92 @@ Respond with a JSON object in this exact format:
   "intent": "detailed description of what user wants",
   "data": {
     // Relevant extracted data based on type
-    // For expense_split: {"description": "", "amount": number, "friends": [], "category": ""}
-    //   * If percentages mentioned, preserve them exactly in description
-    //   * Friends array should include names mentioned with percentages
+    // For expense_split: {"description": "", "amount": number, "friends": [], "category": "", "includeCurrentUser": boolean}
+    //   * includeCurrentUser: true only if user says "with X" or "between me and X" or "among us"
+    //   * friends: array of friend names to include (excluding current user)
     // For analytics: {"timeframe": "", "type": "", "category": "", "subcategory": "", "friend": ""}
     // For expense_history: {"timeframe": "", "category": "", "friend": "", "limit": number, "type": "top_expenses|recent|all"}
-    //   * For "top X" queries: set type to "top_expenses" and limit to X
-    //   * For "show me my top 3 spends this month": {"timeframe": "this_month", "type": "top_expenses", "limit": 3}
     // For friend_info: {"friends": ["Amit", "Sarah"], "query_type": "owes|balance|lent|etc."}
   },
   "needsConfirmation": false,
-  "message": "brief acknowledgment that you understand the request - DO NOT provide the actual data"
+  "message": "brief acknowledgment that you understand the request - DO NOT provide the actual data",
+  "error": "error message if validation fails (e.g., percentages > 100%, amounts > total, etc.)"
 }
 
-CRITICAL: For expense_history requests like "top 3 spends":
-- Set type to "expense_history" 
-- In data object, set "type" field to "top_expenses"
-- Set "limit" field to the requested number
-- Set "timeframe" to extracted time period
-- Set message to something like "I'll fetch your top 3 expenses for this month" - NOT the actual expense data
+CRITICAL VALIDATION RULES:
+- If percentages are mentioned and they add up to more than 100%, set error field
+- If individual amounts are mentioned and they exceed the total, set error field
+- If "split between X people" but fewer than X friends are identified, set error field
+- The message field should ONLY acknowledge the request, never provide actual data
 
-The message field should ONLY acknowledge the request, never provide actual expense data, analytics, or friend information. The frontend will handle displaying the actual data based on the structured response.
-
-If the user asks about multiple friends, return an array of results in the data field, e.g.:
-{
-  "type": "friend_info",
-  "intent": "User wants to know balances with multiple friends",
-  "data": [
-    {"friend": "Amit", "query_type": "owes"},
-    {"friend": "Sarah", "query_type": "owes"}
-  ],
-  "needsConfirmation": false,
-  "message": "I'll check your balances with Amit and Sarah."
-}
-
-Be smart about understanding natural language patterns:
-- "spent", "expenses", "money" often indicate analytics
-- "split", "divide", "share" often indicate expense splitting
-- "show", "list", "history", "top X" often indicate expense history
-- Friend names followed by amounts often indicate splitting
-- Time references like "last month", "this week" indicate analytics or history
+Examples of user inclusion logic:
+- "split $100 between John and Mary" → includeCurrentUser: false, friends: ["John", "Mary"]
+- "split $100 with John and Mary" → includeCurrentUser: true, friends: ["John", "Mary"]
+- "split $100 between me and John" → includeCurrentUser: true, friends: ["John"]
+- "split $100 between 2 people" → includeCurrentUser: false, friends: [first 2 available friends]
+- "split among us 3" → includeCurrentUser: true, friends: [first 2 available friends]
 
 CATEGORY AND SUBCATEGORY MAPPING:
 - "F1", "formula 1", "race" → category: "Entertainment", subcategory: "F1"
 - "pizza", "burger", "coffee", restaurant names → category: "Food", subcategory: specific item
 - "uber", "taxi", "metro", "bus" → category: "Transportation", subcategory: specific service
 - "movie", "cinema", "concert" → category: "Entertainment", subcategory: specific type
-- For queries like "how much on F1", map F1 as subcategory under Entertainment
-
-SPECIAL HANDLING FOR PERCENTAGE SPLITS:
-- If message contains patterns like "name (X%)" or "rest on me", this is a percentage-based split
-- Preserve the exact percentages and names in the description for proper parsing
-- Do NOT suggest equal splits when percentages are explicitly mentioned
-- Examples that should be recognized as percentage splits:
-  * "split $50 with John (40%) and rest on me"
-  * "grocery $30 between Alice (30%), Bob (45%), and remaining for me"
-  * "dinner cost $80 shared with Sarah (25%) and rest on me"
 `;
 
-  try {
-    const result = await this.model.generateContent(prompt);
-    const response = await result.response;
-    const text = response.text();
-    
-    // Extract JSON from the response
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      console.log('No JSON found in Gemini response:', text);
-      return {
-        type: 'unknown',
-        intent: 'Could not parse user intent',
-        message: "I didn't understand that. Try asking about expenses, analytics, or splitting costs with friends."
-      };
-    }
-    
-    let parsedResponse;
     try {
-      // Clean the JSON before parsing
-      const cleanedJson = this.cleanAndValidateJson(jsonMatch[0]);
-      parsedResponse = JSON.parse(cleanedJson);
-      console.log('Parsed Gemini response:', parsedResponse);
-    } catch (parseError) {
-      console.error('JSON parsing error in processUserMessage:', parseError);
-      console.error('Problematic JSON:', jsonMatch[0]);
+      const result = await this.model.generateContent(prompt);
+      const response = await result.response;
+      const text = response.text();
+      
+      // Extract JSON from the response
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        console.log('No JSON found in Gemini response:', text);
+        return {
+          type: 'unknown',
+          intent: 'Could not parse user intent',
+          message: "I didn't understand that. Try asking about expenses, analytics, or splitting costs with friends."
+        };
+      }
+      
+      let parsedResponse;
+      try {
+        // Clean the JSON before parsing
+        const cleanedJson = this.cleanAndValidateJson(jsonMatch[0]);
+        parsedResponse = JSON.parse(cleanedJson);
+        console.log('Parsed Gemini response:', parsedResponse);
+      } catch (parseError) {
+        console.error('JSON parsing error in processUserMessage:', parseError);
+        console.error('Problematic JSON:', jsonMatch[0]);
+        return {
+          type: 'unknown',
+          intent: 'JSON parsing failed',
+          message: "I had trouble understanding your request. Please try rephrasing it."
+        };
+      }
+      
+      return parsedResponse as QueryResult;
+      
+    } catch (error) {
+      console.error('Error processing user message:', error);
       return {
         type: 'unknown',
-        intent: 'JSON parsing failed',
-        message: "I had trouble understanding your request. Please try rephrasing it."
+        intent: 'Error processing message',
+        message: "Sorry, I had trouble understanding your request. Please try again."
       };
     }
-    
-    return parsedResponse as QueryResult;
-    
-  } catch (error) {
-    console.error('Error processing user message:', error);
-    return {
-      type: 'unknown',
-      intent: 'Error processing message',
-      message: "Sorry, I had trouble understanding your request. Please try again."
-    };
   }
-}
 
-  // Simple percentage parser for reliable percentage-based splits
+  // Enhanced percentage parser with better validation
   private parsePercentages(
     message: string, 
     friends: Friend[], 
     currentUser: { id: string; name: string },
-    totalAmount: number
+    totalAmount: number,
+    includeCurrentUser: boolean = true
   ): ExpenseSplit | null {
     try {
-      // Better regex to extract names with percentages, avoiding words like "with"
-      // Look for pattern: (word1 word2... wordN) (percentage%)
+      // Better regex to extract names with percentages
       const percentagePattern = /(?:^|[^a-zA-Z])([a-zA-Z]+(?:\s+[a-zA-Z]+)*)\s*\((\d+(?:\.\d+)?)%\)/gi;
       const matches = [...message.matchAll(percentagePattern)];
       
@@ -290,7 +272,7 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
       
       if (matches.length === 0) return null;
       
-      const allParticipants = [currentUser, ...friends];
+      const availableParticipants = includeCurrentUser ? [currentUser, ...friends] : friends;
       const splits: Array<{
         userId: string;
         userName: string;
@@ -304,17 +286,23 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
         let namepart = match[1].trim().toLowerCase();
         const percentage = parseFloat(match[2]);
         
+        // Validate percentage is reasonable
+        if (percentage <= 0 || percentage > 100) {
+          console.log(`Invalid percentage: ${percentage}%`);
+          continue;
+        }
+        
         // Remove common prefixes that might have been captured
         namepart = namepart.replace(/^(with|and|,)\s+/i, '').trim();
         
         console.log(`Looking for participant with namepart: "${namepart}"`);
-        console.log('Available participants:', allParticipants.map(p => p.name));
-        console.log("Setting up tool handlers...");
-        // More precise name matching - find the best match
+        console.log('Available participants:', availableParticipants.map(p => p.name));
+        
+        // Find the best match
         let bestMatch = null;
         let bestScore = 0;
         
-        for (const participant of allParticipants) {
+        for (const participant of availableParticipants) {
           const normalizedParticipantName = participant.name.toLowerCase().replace(/\s+/g, ' ').trim();
           const normalizedNamepart = namepart.replace(/\s+/g, ' ').trim();
           
@@ -370,8 +358,8 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
         }
       }
       
-      // Handle "rest on me" - assign remaining percentage to current user
-      if (message.toLowerCase().includes('rest on me') || message.toLowerCase().includes('remaining on me')) {
+      // Handle "rest on me" - only if current user should be included
+      if (includeCurrentUser && (message.toLowerCase().includes('rest on me') || message.toLowerCase().includes('remaining on me'))) {
         const remainingPercentage = 100 - totalPercentage;
         console.log(`Calculating "rest on me": remaining percentage = ${remainingPercentage}%`);
         
@@ -392,7 +380,7 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
       
       console.log('Final splits before validation:', splits);
       
-      // Validate that we have splits and they add up
+      // Enhanced validation
       if (splits.length === 0) {
         console.log('No splits found, returning null');
         return null;
@@ -403,21 +391,41 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
       
       console.log(`Validation: totalSplitAmount=${totalSplitAmount}, expected=${totalAmount}, totalSplitPercentage=${totalSplitPercentage}`);
       
-      // Allow small rounding differences
-      if (Math.abs(totalSplitAmount - totalAmount) > 0.02 || Math.abs(totalSplitPercentage - 100) > 0.1) {
-        console.log('Percentage parsing validation failed:', { 
-          totalSplitAmount, 
-          totalAmount, 
-          totalSplitPercentage,
-          amountDiff: Math.abs(totalSplitAmount - totalAmount),
-          percentageDiff: Math.abs(totalSplitPercentage - 100)
-        });
-        return null;
+      // Check for invalid scenarios
+      let errorMessage = '';
+      
+      // Check if percentages exceed 100%
+      if (totalSplitPercentage > 100.1) {
+        errorMessage = `Percentages add up to ${totalSplitPercentage.toFixed(1)}%, which exceeds 100%. Please adjust the percentages.`;
+      }
+      
+      // Check if any individual amount exceeds total
+      const maxIndividualAmount = Math.max(...splits.map(s => s.amount));
+      if (maxIndividualAmount > totalAmount) {
+        const offendingSplit = splits.find(s => s.amount === maxIndividualAmount);
+        errorMessage = `${offendingSplit?.userName}'s amount ($${maxIndividualAmount}) exceeds the total amount ($${totalAmount}).`;
+      }
+      
+      // Check if total split amount significantly differs from expected (allowing small rounding)
+      if (Math.abs(totalSplitAmount - totalAmount) > 0.02) {
+        errorMessage = `Split amounts total $${totalSplitAmount.toFixed(2)} but expense is $${totalAmount.toFixed(2)}. Please check the amounts.`;
+      }
+      
+      if (errorMessage) {
+        return {
+          description: `Invalid percentage-based split: ${splits.map(s => `${s.userName} (${s.percentage}%)`).join(', ')}`,
+          category: 'Groceries',
+          totalAmount: totalAmount,
+          currency: 'USD',
+          splits: splits,
+          reasoning: `Error in split calculation: ${errorMessage}`,
+          error: errorMessage
+        };
       }
       
       return {
         description: `Percentage-based split: ${splits.map(s => `${s.userName} (${s.percentage}%)`).join(', ')}`,
-        category: 'Groceries', // Default category
+        category: 'Groceries',
         totalAmount: totalAmount,
         currency: 'USD',
         splits: splits,
@@ -430,7 +438,204 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
     }
   }
 
-  // Advanced JSON cleaning and validation method
+  async splitExpense(
+    description: string,
+    friends: Friend[],
+    currentUser: { id: string; name: string },
+    totalAmount?: number,
+    category?: string,
+    includeCurrentUser: boolean = true
+  ): Promise<ExpenseSplit> {
+    // First try to parse percentages directly from the description
+    if (totalAmount && description.includes('%')) {
+      console.log('Attempting percentage parsing for:', description);
+      const percentageSplit = this.parsePercentages(description, friends, currentUser, totalAmount, includeCurrentUser);
+      if (percentageSplit) {
+        console.log('Successfully parsed percentages:', percentageSplit);
+        return percentageSplit;
+      }
+    }
+    
+    // Determine participants based on includeCurrentUser flag
+    const allParticipants = includeCurrentUser ? [currentUser, ...friends] : friends;
+    
+    // Validate that we have participants
+    if (allParticipants.length === 0) {
+      return {
+        description: description,
+        category: category || 'Miscellaneous',
+        totalAmount: totalAmount || 0,
+        currency: 'USD',
+        splits: [],
+        reasoning: 'No participants available for splitting',
+        error: 'No participants specified for the expense split'
+      };
+    }
+    
+    const prompt = `
+You are an AI expense splitting assistant. Based on the given description, analyze and split the expense fairly among the participants.
+
+Expense Description: "${description}"
+Total Amount: ${totalAmount ? `$${totalAmount}` : 'Not specified (please estimate based on description)'}
+Category: ${category || 'Not specified (please categorize based on description)'}
+
+${includeCurrentUser ? `Current User: ${currentUser.name} (ID: ${currentUser.id}) [INCLUDED IN SPLIT]` : `Current User: ${currentUser.name} (ID: ${currentUser.id}) [NOT INCLUDED IN SPLIT]`}
+
+Participants to include in the split:
+${allParticipants.map((p, i) => `${i + 1}. ${p.name} (ID: ${p.id})`).join('\n')}
+
+CRITICAL VALIDATION RULES:
+1. ONLY include the participants listed above in the splits array
+2. If specific amounts/percentages are mentioned, validate they don't exceed the total
+3. If percentages are specified, ensure they add up to 100% or less
+4. Each participant's amount must not exceed the total amount
+5. If validation fails, set error field with clear explanation
+
+Instructions:
+1. If total amount is not provided, estimate a reasonable amount based on the description
+2. If category is not provided, categorize the expense appropriately
+3. Use subcategories when appropriate (e.g., "F1" under "Entertainment", "Pizza" under "Food")
+4. If specific percentages are mentioned, use those exact percentages and validate them
+5. Calculate amounts using: amount = totalAmount × (percentage ÷ 100)
+6. Validate all calculations and flag errors if amounts/percentages are invalid
+
+Category Guidelines:
+- Entertainment: Movies, F1, Sports, Concerts, etc.
+- Food: Pizza, Burger, Coffee, Restaurant names, etc.
+- Transportation: Uber, Taxi, Bus, Metro, etc.
+- Shopping: Clothes, Electronics, Groceries, etc.
+- Bills: Electricity, Internet, Phone, etc.
+
+CRITICAL JSON REQUIREMENTS:
+- Use double quotes for all strings, never single quotes
+- Do not use trailing commas
+- Ensure all JSON syntax is valid
+- Always include all required fields
+- Numbers must be valid (no NaN, Infinity)
+
+Respond with a JSON object in this EXACT format (no additional text before or after):
+{
+  "description": "cleaned up description",
+  "category": "main category (Entertainment, Food, Transportation, etc.)",
+  "subcategory": "specific item or null if not applicable",
+  "totalAmount": 0.00,
+  "currency": "USD",
+  "splits": [
+    {
+      "userId": "user_id_string",
+      "userName": "user_name_string", 
+      "amount": 0.00,
+      "percentage": 0.00
+    }
+  ],
+  "reasoning": "explanation of splitting logic",
+  "error": "error message if validation fails, null otherwise"
+}
+
+VALIDATION EXAMPLES:
+- If asked to split $100 with John (60%) and Mary (50%): error = "Percentages add up to 110%, exceeding 100%"
+- If asked to split $100 with John getting $150: error = "John's amount ($150) exceeds total amount ($100)"
+- If percentages/amounts are valid: error = null
+`;
+
+    try {
+      const result = await this.model.generateContent(prompt);
+      const response = await result.response;
+      const text = response.text();
+      
+      console.log('Raw Gemini response for expense splitting:', text);
+      
+      // Extract JSON from the response
+      let jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        const codeBlockMatch = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+        if (codeBlockMatch) {
+          jsonMatch = [codeBlockMatch[1]];
+        } else {
+          throw new Error('No valid JSON found in AI response');
+        }
+      }
+      
+      let rawJson = jsonMatch[0];
+      console.log('Extracted JSON string:', rawJson);
+      
+      rawJson = this.cleanAndValidateJson(rawJson);
+      console.log('Cleaned JSON string:', rawJson);
+      
+      let parsedResponse: any;
+      try {
+        parsedResponse = JSON.parse(rawJson);
+      } catch (parseError: any) {
+        console.error('JSON parse error:', parseError);
+        console.error('Problematic JSON:', rawJson);
+        throw new Error(`JSON parsing failed: ${parseError.message}`);
+      }
+      
+      console.log('Successfully parsed response:', parsedResponse);
+      
+      // Validate the response structure
+      if (!parsedResponse.splits || !Array.isArray(parsedResponse.splits)) {
+        throw new Error('Invalid response structure from AI');
+      }
+      
+      // Additional validation for participant inclusion
+      const expectedParticipantIds = allParticipants.map(p => p.id);
+      const actualParticipantIds = parsedResponse.splits.map((s: any) => s.userId);
+      
+      // Check for unexpected participants
+      const unexpectedParticipants = actualParticipantIds.filter((id: string) => !expectedParticipantIds.includes(id));
+      if (unexpectedParticipants.length > 0) {
+        parsedResponse.error = `Unexpected participants included in split`;
+        console.warn('Unexpected participants found:', unexpectedParticipants);
+      }
+      
+      // Check for missing expected participants (only if no error already exists)
+      if (!parsedResponse.error) {
+        const missingParticipants = allParticipants.filter(
+          p => !parsedResponse.splits.find((s: any) => s.userId === p.id)
+        );
+        
+        if (missingParticipants.length > 0) {
+          // Add missing participants with 0 amount
+          missingParticipants.forEach(p => {
+            parsedResponse.splits.push({
+              userId: p.id,
+              userName: p.name,
+              amount: 0,
+              percentage: 0
+            });
+          });
+        }
+      }
+      
+      return parsedResponse as ExpenseSplit;
+      
+    } catch (error) {
+      console.error('Error splitting expense with Gemini:', error);
+      
+      // Fallback to equal split
+      const equalAmount = totalAmount ? totalAmount / allParticipants.length : 50 / allParticipants.length;
+      const equalPercentage = 100 / allParticipants.length;
+      
+      return {
+        description: description,
+        category: category || 'Miscellaneous',
+        subcategory: undefined,
+        totalAmount: totalAmount || 50,
+        currency: 'USD',
+        splits: allParticipants.map(p => ({
+          userId: p.id,
+          userName: p.name,
+          amount: Math.round(equalAmount * 100) / 100,
+          percentage: Math.round(equalPercentage * 100) / 100
+        })),
+        reasoning: 'Equal split applied due to AI processing error',
+        error: `Processing error: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
+  }
+
+  // Enhanced JSON cleaning method
   private cleanAndValidateJson(rawJson: string): string {
     let cleaned = rawJson;
     
@@ -456,238 +661,7 @@ SPECIAL HANDLING FOR PERCENTAGE SPLITS:
       .replace(/"\s*:\s*"/g, '": "') // Normalize spacing around colons
       .replace(/"\s*,\s*"/g, '", "'); // Normalize spacing around commas
     
-    // Validate basic JSON structure
-    const braceCount = (cleaned.match(/\{/g) || []).length - (cleaned.match(/\}/g) || []).length;
-    const bracketCount = (cleaned.match(/\[/g) || []).length - (cleaned.match(/\]/g) || []).length;
-    
-    if (braceCount !== 0) {
-      console.warn(`JSON has unmatched braces: ${braceCount} extra opening braces`);
-    }
-    if (bracketCount !== 0) {
-      console.warn(`JSON has unmatched brackets: ${bracketCount} extra opening brackets`);
-    }
-    
     return cleaned;
-  }
-
-  async splitExpense(
-    description: string,
-    friends: Friend[],
-    currentUser: { id: string; name: string },
-    totalAmount?: number,
-    category?: string
-  ): Promise<ExpenseSplit> {
-    // First try to parse percentages directly from the description
-    if (totalAmount && description.includes('%')) {
-      console.log('Attempting percentage parsing for:', description);
-      const percentageSplit = this.parsePercentages(description, friends, currentUser, totalAmount);
-      if (percentageSplit) {
-        console.log('Successfully parsed percentages:', percentageSplit);
-        return percentageSplit;
-      }
-    }
-    
-    // Fallback to AI-based splitting if percentage parsing fails
-    const allParticipants = [currentUser, ...friends];
-    
-    const prompt = `
-You are an AI expense splitting assistant. Based on the given description, analyze and split the expense fairly among the participants.
-
-Expense Description: "${description}"
-Total Amount: ${totalAmount ? `$${totalAmount}` : 'Not specified (please estimate based on description)'}
-Category: ${category || 'Not specified (please categorize based on description)'}
-
-Current User: ${currentUser.name} (ID: ${currentUser.id})
-Participants:
-${allParticipants.map((p, i) => `${i + 1}. ${p.name} (ID: ${p.id})${p.id === currentUser.id ? ' [CURRENT USER]' : ''}`).join('\n')}
-
-IMPORTANT PARSING RULES:
-- When the description mentions "me", "myself", "I", it refers to the current user: ${currentUser.name}
-- The current user (${currentUser.name}) is automatically included in ALL splits
-- Parse the description carefully to identify all participants
-- "Split between me and John" means split between ${currentUser.name} and John
-- "Split with John and Mary" means split between ${currentUser.name}, John, and Mary
-
-Instructions:
-1. If total amount is not provided, estimate a reasonable amount based on the description
-2. If category is not provided, categorize the expense appropriately
-3. Use subcategories when appropriate (e.g., "F1" under "Entertainment", "Pizza" under "Food")
-4. If specific percentages are mentioned, use those exact percentages
-5. Calculate amounts using: amount = totalAmount × (percentage ÷ 100)
-6. Do NOT second-guess your calculations - if the math is correct, trust it
-7. Provide simple, clear reasoning without unnecessary "corrections"
-
-Category Guidelines:
-- Entertainment: Movies, F1, Sports, Concerts, etc.
-- Food: Pizza, Burger, Coffee, Restaurant names, etc.
-- Transportation: Uber, Taxi, Bus, Metro, etc.
-- Shopping: Clothes, Electronics, Groceries, etc.
-- Bills: Electricity, Internet, Phone, etc.
-
-IMPORTANT: For percentage-based splits, calculate each amount directly and trust the math.
-
-CRITICAL JSON REQUIREMENTS:
-- Use double quotes for all strings, never single quotes
-- Do not use trailing commas
-- Ensure all JSON syntax is valid
-- Always include all required fields
-- Numbers must be valid (no NaN, Infinity)
-
-Respond with a JSON object in this EXACT format (no additional text before or after):
-{
-  "description": "cleaned up description",
-  "category": "main category (Entertainment, Food, Transportation, etc.)",
-  "subcategory": "specific item or null if not applicable",
-  "totalAmount": 0.00,
-  "currency": "USD",
-  "splits": [
-    {
-      "userId": "user_id_string",
-      "userName": "user_name_string", 
-      "amount": 0.00,
-      "percentage": 0.00
-    }
-  ],
-  "reasoning": "explanation of splitting logic"
-}
-
-VALIDATION CHECKLIST:
-✓ All strings use double quotes
-✓ No trailing commas
-✓ All numbers are valid decimals
-✓ All required fields included
-✓ Valid JSON syntax
-`;
-
-    try {
-      const result = await this.model.generateContent(prompt);
-      const response = await result.response;
-      const text = response.text();
-      
-      console.log('Raw Gemini response for expense splitting:', text);
-      
-      // Extract JSON from the response with better error handling
-      let jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        // Try to find JSON between ```json blocks
-        const codeBlockMatch = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
-        if (codeBlockMatch) {
-          jsonMatch = [codeBlockMatch[1]];
-        } else {
-          throw new Error('No valid JSON found in AI response');
-        }
-      }
-      
-      let rawJson = jsonMatch[0];
-      console.log('Extracted JSON string:', rawJson);
-      
-      // Advanced JSON cleaning and validation
-      rawJson = this.cleanAndValidateJson(rawJson);
-      console.log('Cleaned JSON string:', rawJson);
-      
-      let parsedResponse: any;
-      try {
-        parsedResponse = JSON.parse(rawJson);
-      } catch (parseError: any) {
-        console.error('JSON parse error:', parseError);
-        console.error('Problematic JSON:', rawJson);
-        
-        // Try to extract just the essential parts if JSON is malformed
-        try {
-          // Fallback: try to extract splits array manually
-          const splitsMatch = rawJson.match(/"splits":\s*\[([\s\S]*?)\]/);
-          if (splitsMatch) {
-            const splitsContent = splitsMatch[1];
-            console.log('Attempting manual splits extraction:', splitsContent);
-            
-            // Create a minimal valid structure
-            parsedResponse = {
-              splits: [] as any[],
-              reasoning: "Parsed from malformed JSON"
-            };
-            
-            // Parse individual split objects
-            const splitObjects = splitsContent.match(/\{[^}]*\}/g);
-            if (splitObjects) {
-              for (const splitObj of splitObjects) {
-                try {
-                  const cleanSplitObj = splitObj
-                    .replace(/,(\s*})/g, '$1')
-                    .replace(/([{,]\s*)(\w+):/g, '$1"$2":');
-                  const split = JSON.parse(cleanSplitObj);
-                  parsedResponse.splits.push(split);
-                } catch (splitError) {
-                  console.error('Error parsing split object:', splitError, splitObj);
-                }
-              }
-            }
-          } else {
-            throw new Error('Cannot extract splits from malformed JSON');
-          }
-        } catch (fallbackError: any) {
-          const parseMsg = parseError instanceof Error ? parseError.message : 'Unknown parse error';
-          const fallbackMsg = fallbackError instanceof Error ? fallbackError.message : 'Unknown fallback error';
-          throw new Error(`JSON parsing failed: ${parseMsg}. Fallback also failed: ${fallbackMsg}`);
-        }
-      }
-      
-      console.log('Successfully parsed response:', parsedResponse);
-      
-      // Validate the response structure
-      if (!parsedResponse.splits || !Array.isArray(parsedResponse.splits)) {
-        throw new Error('Invalid response structure from AI');
-      }
-      
-      // Ensure all participants are included
-      const missingParticipants = allParticipants.filter(
-        p => !parsedResponse.splits.find((s: any) => s.userId === p.id)
-      );
-      
-      if (missingParticipants.length > 0) {
-        // Add missing participants with 0 amount
-        missingParticipants.forEach(p => {
-          parsedResponse.splits.push({
-            userId: p.id,
-            userName: p.name,
-            amount: 0,
-            percentage: 0
-          });
-        });
-      }
-      
-      // Validate that amounts add up correctly
-      const totalSplit = parsedResponse.splits.reduce((sum: number, split: any) => sum + split.amount, 0);
-      const tolerance = 0.01; // Allow for small rounding differences
-      
-      if (Math.abs(totalSplit - parsedResponse.totalAmount) > tolerance) {
-        console.warn(`Total split (${totalSplit}) doesn't match total amount (${parsedResponse.totalAmount}). Using original Gemini calculation.`);
-        // Trust Gemini's calculation rather than making incorrect adjustments
-      }
-      
-      return parsedResponse as ExpenseSplit;
-      
-    } catch (error) {
-      console.error('Error splitting expense with Gemini:', error);
-      
-      // Fallback to equal split
-      const equalAmount = totalAmount ? totalAmount / allParticipants.length : 50 / allParticipants.length;
-      const equalPercentage = 100 / allParticipants.length;
-      
-      return {
-        description: description,
-        category: category || 'Miscellaneous',
-        subcategory: undefined,
-        totalAmount: totalAmount || 50,
-        currency: 'USD',
-        splits: allParticipants.map(p => ({
-          userId: p.id,
-          userName: p.name,
-          amount: Math.round(equalAmount * 100) / 100,
-          percentage: Math.round(equalPercentage * 100) / 100
-        })),
-        reasoning: 'Equal split applied due to AI processing error'
-      };
-    }
   }
 
   async categorizeExpense(description: string): Promise<string> {

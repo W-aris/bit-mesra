@@ -324,7 +324,7 @@ async function extractBillDataWithGeminiKey(imageBuffer: Buffer, apiKey: string)
   }
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
   const prompt = `
 You are an expert at extracting structured data from receipt images. 
@@ -429,7 +429,7 @@ async function extractBillDataWithHuggingFace(imageBuffer: Buffer) {
 async function extractBillDataWithGemini(imageBuffer: Buffer) {
   try {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || 'demo');
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     const prompt = `
     Analyze this receipt/bill image and extract the following information in JSON format:

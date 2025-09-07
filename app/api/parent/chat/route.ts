@@ -85,7 +85,7 @@ async function generateAnalyticsResponse(userMessage: string, analyticsData: any
     }
     
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
     
     // Format analytics data for AI context
     const contextData = analyticsData.map(child => ({
