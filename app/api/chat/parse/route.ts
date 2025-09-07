@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     const friends = friendsResult.rows;
 
     // Use Gemini to parse the expense message
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
     
     const prompt = `
 You are an AI assistant that parses expense splitting requests from natural language. 
