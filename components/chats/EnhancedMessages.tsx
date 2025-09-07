@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
+import { Bot, Check, Clock, Copy, User, Volume2, VolumeX, Zap } from 'lucide-react';
+import React, { useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Clock, Copy, Check, Volume2, VolumeX, Zap, User, Bot } from 'lucide-react';
 
 interface User {
   id: string;
@@ -102,51 +102,51 @@ export const EnhancedMessage: React.FC<EnhancedMessageProps> = ({
           {/* Message Content */}
           <div className="relative">
             {isUser ? (
-              <p className="text-sm leading-relaxed whitespace-pre-wrap font-medium">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap font-medium" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                 {message.content}
               </p>
             ) : (
-              <div className="prose prose-sm max-w-none dark:prose-invert">
+              <div className="prose prose-sm max-w-none dark:prose-invert" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                 <ReactMarkdown
                   components={{
                     p: ({ children }) => (
-                      <p className="mb-3 last:mb-0 text-gray-800 dark:text-gray-200 leading-relaxed">
+                      <p className="mb-3 last:mb-0 text-gray-800 dark:text-gray-200 leading-relaxed" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         {children}
                       </p>
                     ),
                     strong: ({ children }) => (
-                      <strong className="font-semibold text-gray-900 dark:text-white bg-yellow-100 dark:bg-yellow-900/30 px-1 py-0.5 rounded">
+                      <strong className="font-semibold text-gray-900 dark:text-white bg-yellow-100 dark:bg-yellow-900/30 px-1 py-0.5 rounded" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         {children}
                       </strong>
                     ),
                     h1: ({ children }) => (
-                      <h1 className="text-xl font-bold mb-4 text-gray-900 dark:text-white border-b-2 border-blue-500 pb-2 flex items-center">
+                      <h1 className="text-xl font-bold mb-4 text-gray-900 dark:text-white border-b-2 border-blue-500 pb-2 flex items-center" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         <Zap className="w-5 h-5 mr-2 text-blue-500" />
                         {children}
                       </h1>
                     ),
                     h2: ({ children }) => (
-                      <h2 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">
+                      <h2 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         {children}
                       </h2>
                     ),
                     h3: ({ children }) => (
-                      <h3 className="text-base font-semibold mb-2 text-gray-800 dark:text-white">
+                      <h3 className="text-base font-semibold mb-2 text-gray-800 dark:text-white" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         {children}
                       </h3>
                     ),
                     ul: ({ children }) => (
-                      <ul className="space-y-2 mb-4">
+                      <ul className="space-y-2 mb-4" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         {children}
                       </ul>
                     ),
                     ol: ({ children }) => (
-                      <ol className="space-y-2 mb-4 list-decimal list-inside">
+                      <ol className="space-y-2 mb-4 list-decimal list-inside" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         {children}
                       </ol>
                     ),
                     li: ({ children }) => (
-                      <li className="flex items-start text-gray-700 dark:text-gray-300">
+                      <li className="flex items-start text-gray-700 dark:text-gray-300" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
                         <span className="w-2 h-2 bg-blue-500 rounded-full mr-3 mt-2 flex-shrink-0"></span>
                         <span className="leading-relaxed">{children}</span>
                       </li>
@@ -155,13 +155,13 @@ export const EnhancedMessage: React.FC<EnhancedMessageProps> = ({
                       const isInline = !className;
                       if (isInline) {
                         return (
-                          <code className="bg-gray-100 dark:bg-gray-700 text-blue-600 dark:text-blue-400 px-2 py-1 rounded text-sm font-mono border">
+                          <code className="bg-gray-100 dark:bg-gray-700 text-blue-600 dark:text-blue-400 px-2 py-1 rounded text-sm border" style={{ fontFamily: 'Consolas, "Liberation Mono", Menlo, Courier, monospace' }}>
                             {children}
                           </code>
                         );
                       }
                       return (
-                        <code className="block bg-gray-900 text-gray-100 p-4 rounded-lg text-sm font-mono overflow-x-auto border border-gray-700">
+                        <code className="block bg-gray-900 text-gray-100 p-4 rounded-lg text-sm overflow-x-auto border border-gray-700" style={{ fontFamily: 'Consolas, "Liberation Mono", Menlo, Courier, monospace' }}>
                           {children}
                         </code>
                       );
@@ -296,7 +296,7 @@ export const TypingIndicator: React.FC = () => (
             style={{ animationDelay: "0.2s" }}
           ></div>
         </div>
-        <span className="text-sm text-gray-500 dark:text-gray-400 ml-2">
+        <span className="text-sm text-gray-500 dark:text-gray-400 ml-2" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}>
           AI is thinking...
         </span>
       </div>

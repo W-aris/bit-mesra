@@ -8,15 +8,15 @@ import { ArrowDownLeft, ArrowUpRight, Clock, Receipt, Users } from "lucide-react
 import { useState } from "react";
 
 const categoryColors: Record<string, string> = {
-  food: "bg-orange-900/50 text-orange-300 border-orange-700",
-  transport: "bg-blue-900/50 text-blue-300 border-blue-700",
-  entertainment: "bg-purple-900/50 text-purple-300 border-purple-700",
-  shopping: "bg-pink-900/50 text-pink-300 border-pink-700",
-  utilities: "bg-green-900/50 text-green-300 border-green-700",
-  travel: "bg-cyan-900/50 text-cyan-300 border-cyan-700",
-  healthcare: "bg-red-900/50 text-red-300 border-red-700",
-  education: "bg-indigo-900/50 text-indigo-300 border-indigo-700",
-  other: "bg-gray-700/50 text-gray-300 border-gray-600"
+  food: "bg-orange-500/30 !text-white border-orange-400/50 hover:bg-orange-500/40 hover:!text-white",
+  transport: "bg-blue-500/30 !text-white border-blue-400/50 hover:bg-blue-500/40 hover:!text-white",
+  entertainment: "bg-purple-500/30 !text-white border-purple-400/50 hover:bg-purple-500/40 hover:!text-white",
+  shopping: "bg-pink-500/30 !text-white border-pink-400/50 hover:bg-pink-500/40 hover:!text-white",
+  utilities: "bg-green-500/30 !text-white border-green-400/50 hover:bg-green-500/40 hover:!text-white",
+  travel: "bg-cyan-500/30 !text-white border-cyan-400/50 hover:bg-cyan-500/40 hover:!text-white",
+  healthcare: "bg-red-500/30 !text-white border-red-400/50 hover:bg-red-500/40 hover:!text-white",
+  education: "bg-indigo-500/30 !text-white border-indigo-400/50 hover:bg-indigo-500/40 hover:!text-white",
+  other: "bg-gray-500/30 !text-white border-gray-400/50 hover:bg-gray-500/40 hover:!text-white"
 };
 
 const statusColors: Record<string, string> = {
@@ -145,13 +145,21 @@ export default function RecentActivity({ transactions, currentUser, groups, isLo
                         <h3 className="font-semibold text-white truncate">
                           {transaction.description}
                         </h3>
-                        <Badge className={categoryColors[transaction.category]} variant="outline">
+                        <Badge 
+                          className={`${categoryColors[transaction.category]} transition-all duration-150 font-medium hover:scale-105 hover:shadow-lg cursor-pointer [&:hover]:!text-violet-300`} 
+                          variant="outline"
+                          style={{ color: 'white' }}
+                        >
                           {transaction.category}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-2 text-sm text-gray-400">
                         <Users className="w-3 h-3" />
-                        <span>{getGroupName(transaction.group_id)}</span>
+                        <span 
+                          className="hover:text-violet-300 hover:underline transition-colors duration-200 cursor-pointer"
+                        >
+                          {getGroupName(transaction.group_id)}
+                        </span>
                         <span>•</span>
                         <span>{format(new Date(transaction.created_date), "MMM d")}</span>
                       </div>

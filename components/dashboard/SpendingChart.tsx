@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion"; // ✅ import motion
+import { useState } from "react";
 import {
     Bar,
     BarChart,
@@ -26,6 +27,8 @@ interface SpendingChartsProps {
 }
 
 export default function SpendingCharts({ transactions, isLoading }: SpendingChartsProps) {
+  const [activeIndex, setActiveIndex] = useState<number | undefined>(undefined);
+
   if (isLoading) return <p>Loading charts...</p>;
 
   // Category-wise spend
@@ -53,6 +56,34 @@ export default function SpendingCharts({ transactions, isLoading }: SpendingChar
 
   const COLORS = ["#FF3B30", "#34C759", "#007AFF", "#AF52DE", "#FF9500"];
 
+  const onPieEnter = (_: any, index: number) => {
+    setActiveIndex(index);
+  };
+
+  const onPieLeave = () => {
+    setActiveIndex(undefined);
+  };
+
+  // Custom tooltip component with white background
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0];
+      return (
+        <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-3">
+          <p className="text-gray-800 font-medium">
+            {label || data.payload.name}
+          </p>
+          <p className="text-gray-600">
+            <span className="font-semibold text-purple-600">
+              ${data.value.toFixed(2)}
+            </span>
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
     <div className="grid md:grid-cols-2 gap-6">
       {/* Spend by Category */}
@@ -76,20 +107,23 @@ export default function SpendingCharts({ transactions, isLoading }: SpendingChar
                   labelLine={false}
                   outerRadius={100}
                   dataKey="value"
+                  onMouseEnter={onPieEnter}
+                  onMouseLeave={onPieLeave}
                 >
                   {categoryData.map((_, index) => (
-                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                    <Cell 
+                      key={index} 
+                      fill={COLORS[index % COLORS.length]}
+                      style={{
+                        filter: activeIndex === index ? 'brightness(1.1)' : 'brightness(1)',
+                        transform: activeIndex === index ? 'scale(1.05)' : 'scale(1)',
+                        transformOrigin: 'center',
+                        transition: 'all 0.2s ease-in-out'
+                      }}
+                    />
                   ))}
                 </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#374151',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: '#ffffff',
-                    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.3)'
-                  }}
-                />
+                <Tooltip content={<CustomTooltip />} />
               </PieChart>
             </ResponsiveContainer>
           </CardContent>
@@ -113,16 +147,12 @@ export default function SpendingCharts({ transactions, isLoading }: SpendingChar
                 <CartesianGrid strokeDasharray="3 3" stroke="#4B5563" />
                 <XAxis dataKey="week" tick={{ fill: '#9CA3AF' }} />
                 <YAxis tick={{ fill: '#9CA3AF' }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#374151',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: '#ffffff',
-                    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.3)'
-                  }}
+                <Tooltip content={<CustomTooltip />} />
+                <Bar 
+                  dataKey="value" 
+                  fill="#8B5CF6"
+                  radius={[4, 4, 0, 0]}
                 />
-                <Bar dataKey="value" fill="#8B5CF6" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

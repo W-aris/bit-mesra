@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import { AnalyticsDisplay } from "../../components/analytics/AnalyticsDisplay";
-import { v4 as uuidv4 } from "uuid";
 import { ExpenseConfirmation } from "@/components/chats/ConfirmationMessage";
 import { EnhancedMessage, TypingIndicator } from '@/components/chats/EnhancedMessages';
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { v4 as uuidv4 } from "uuid";
 
 
 // Web Speech API types
@@ -1289,10 +1287,10 @@ Try it now! What expense would you like to split?`,
               </div>
             )}
 
-            <div className="bg-gray-800 rounded-3xl border border-gray-600 shadow-lg">
+            <div className="bg-gray-800/90 backdrop-blur-lg rounded-full border-2 border-violet-500/50 shadow-2xl shadow-violet-500/20 hover:border-violet-400/70 hover:shadow-violet-400/30 transition-all duration-300">
               <form
                 onSubmit={handleSubmit}
-                className="flex items-end p-4 gap-3"
+                className="flex items-center p-4 gap-3"
               >
                 {/* Media Upload Button */}
                 <button
@@ -1336,7 +1334,8 @@ Try it now! What expense would you like to split?`,
                     value={inputValue}
                     onChange={handleInputChange}
                     placeholder="Message ExpenseAI..."
-                    className="w-full bg-transparent text-white placeholder-gray-400 resize-none border-0 focus:outline-none focus:ring-0 py-3 px-0 text-base leading-6"
+                    className="w-full bg-transparent text-white placeholder-gray-400 resize-none border-0 focus:outline-none focus:ring-0 py-2 px-0 text-base leading-6"
+                    style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}
                     rows={1}
                     disabled={isTyping}
                     style={{

@@ -39,7 +39,10 @@ export default function NotificationsPage() {
   const [summary, setSummary] = useState<BalanceSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'owes_you' | 'you_owe'>('all');
+  const [userPages, setUserPages] = useState<{[userId: string]: number}>({});
   const router = useRouter();
+
+  const ITEMS_PER_PAGE = 3;
 
   // Check authentication and fetch data
   useEffect(() => {
@@ -86,6 +89,25 @@ export default function NotificationsPage() {
     if (selectedFilter === 'you_owe') return balance.youOwe > 0;
     return true;
   });
+
+  // Pagination helper functions
+  const getCurrentPage = (userId: string) => userPages[userId] || 1;
+  
+  const getTotalPages = (expenses: any[]) => Math.ceil(expenses.length / ITEMS_PER_PAGE);
+  
+  const getPaginatedExpenses = (expenses: any[], userId: string) => {
+    const currentPage = getCurrentPage(userId);
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const endIndex = startIndex + ITEMS_PER_PAGE;
+    return expenses.slice(startIndex, endIndex);
+  };
+  
+  const setCurrentPage = (userId: string, page: number) => {
+    setUserPages(prev => ({
+      ...prev,
+      [userId]: page
+    }));
+  };
 
   const handleSignOut = () => {
     localStorage.removeItem('token');
@@ -329,7 +351,7 @@ export default function NotificationsPage() {
                     Transaction History
                   </h4>
                   <div className="space-y-3">
-                    {balance.expenses.map((expense, index) => (
+                    {getPaginatedExpenses(balance.expenses, balance.userId).map((expense, index) => (
                       <div key={index} className="bg-gray-700/50 border border-gray-600/50 rounded-xl p-4 hover:bg-gray-600/50 transition-colors">
                         <div className="flex items-center justify-between">
                           <div className="flex-1">
@@ -353,6 +375,28 @@ export default function NotificationsPage() {
                       </div>
                     ))}
                   </div>
+
+                  {/* Pagination Controls */}
+                  {balance.expenses.length > ITEMS_PER_PAGE && (
+                    <div className="flex justify-start mt-6">
+                      <div className="flex items-center space-x-2">
+                        {Array.from({ length: getTotalPages(balance.expenses) }, (_, i) => i + 1).map((pageNum) => (
+                          <button
+                            key={pageNum}
+                            onClick={() => setCurrentPage(balance.userId, pageNum)}
+                            className={`w-10 h-10 flex items-center justify-center font-semibold transition-all duration-200 ${
+                              getCurrentPage(balance.userId) === pageNum
+                                ? 'bg-blue-500 text-white shadow-lg'
+                                : 'bg-gray-700/50 text-gray-400 hover:bg-gray-600/50 hover:text-gray-200'
+                            }`}
+                            style={{ borderRadius: '4px' }} // Square boxes
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ))

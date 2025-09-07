@@ -237,7 +237,7 @@ const ExpenseDetailModal: React.FC<{
                           {payingExpenseId === expense.id ? "Paying..." : "Pay Now"}
                         </Button>
                       ) : (
-                        <Badge variant="outline" className="text-amber-600 border-amber-200">
+                        <Badge variant="outline" className="text-amber-600 border-amber-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all duration-200">
                           Pending
                         </Badge>
                       )}
@@ -296,6 +296,8 @@ export default function ExpensesPage() {
   const [currentUser, setCurrentUser] = useState<{ email: string; name: string } | null>(null);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
   useEffect(() => {
     // Get the actual logged-in user data from localStorage
@@ -445,6 +447,16 @@ export default function ExpensesPage() {
     }
   });
 
+  // Pagination logic
+  const totalPages = Math.ceil(sortedExpenses.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedExpenses = sortedExpenses.slice(startIndex, endIndex);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
   const totalSpent = expenses.reduce((sum, expense) => sum + expense.user_amount, 0);
   const totalOwed = balances.reduce((sum, balance) => sum + balance.owesYou, 0);
   const totalOwe = balances.reduce((sum, balance) => sum + balance.youOwe, 0);
@@ -466,15 +478,15 @@ export default function ExpensesPage() {
 
   const getCategoryColor = (category: string) => {
     const colors: { [key: string]: string } = {
-      food: 'bg-orange-100 text-orange-800',
-      transport: 'bg-blue-100 text-blue-800',
-      entertainment: 'bg-purple-100 text-purple-800',
-      shopping: 'bg-pink-100 text-pink-800',
-      utilities: 'bg-yellow-100 text-yellow-800',
-      travel: 'bg-green-100 text-green-800',
-      healthcare: 'bg-red-100 text-red-800',
-      education: 'bg-indigo-100 text-indigo-800',
-      default: 'bg-gray-100 text-gray-800'
+      food: 'bg-orange-100 text-orange-800 pointer-events-none',
+      transport: 'bg-blue-100 text-blue-800 pointer-events-none',
+      entertainment: 'bg-purple-100 text-purple-800 pointer-events-none',
+      shopping: 'bg-pink-100 text-pink-800 pointer-events-none',
+      utilities: 'bg-yellow-100 text-yellow-800 pointer-events-none',
+      travel: 'bg-green-100 text-green-800 pointer-events-none',
+      healthcare: 'bg-red-100 text-red-800 pointer-events-none',
+      education: 'bg-indigo-100 text-indigo-800 pointer-events-none',
+      default: 'bg-gray-100 text-gray-800 pointer-events-none'
     };
     return colors[category] || colors.default;
   };
@@ -630,55 +642,24 @@ export default function ExpensesPage() {
             transition={{ type: "spring", stiffness: 300 }}
           >
             <Card className="bg-gray-800/80 backdrop-blur-lg shadow-xl border border-gray-700/50 overflow-hidden relative group">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-red-600/10 to-pink-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-gray-400 mb-1">Total Spent</p>
+                    <p className="text-sm text-gray-400 mb-1">You Owe</p>
                     <motion.p 
                       initial={{ scale: 0.5, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ delay: 0.4 }}
-                      className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent"
+                      className="text-2xl font-bold bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent"
                     >
-                      ${totalSpent.toFixed(2)}
+                      ${totalOwe.toFixed(2)}
                     </motion.p>
                   </div>
                   <motion.div 
                     whileHover={{ rotate: 360 }}
                     transition={{ duration: 0.5 }}
-                    className="bg-gradient-to-br from-blue-500 to-blue-700 p-3 rounded-xl shadow-lg"
-                  >
-                    <DollarSign className="w-6 h-6 text-white" />
-                  </motion.div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            whileHover={{ scale: 1.02, y: -2 }}
-            transition={{ type: "spring", stiffness: 300 }}
-          >
-            <Card className="bg-gray-800/80 backdrop-blur-lg shadow-xl border border-gray-700/50 overflow-hidden relative group">
-              <div className="absolute inset-0 bg-gradient-to-br from-green-600/10 to-emerald-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-400 mb-1">Owed to You</p>
-                    <motion.p 
-                      initial={{ scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ delay: 0.5 }}
-                      className="text-2xl font-bold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent"
-                    >
-                      ${totalOwed.toFixed(2)}
-                    </motion.p>
-                  </div>
-                  <motion.div 
-                    whileHover={{ rotate: 360 }}
-                    transition={{ duration: 0.5 }}
-                    className="bg-gradient-to-br from-green-500 to-emerald-700 p-3 rounded-xl shadow-lg"
+                    className="bg-gradient-to-br from-red-500 to-pink-600 p-3 rounded-xl shadow-lg"
                   >
                     <TrendingUp className="w-6 h-6 text-white" />
                   </motion.div>
@@ -692,26 +673,57 @@ export default function ExpensesPage() {
             transition={{ type: "spring", stiffness: 300 }}
           >
             <Card className="bg-gray-800/80 backdrop-blur-lg shadow-xl border border-gray-700/50 overflow-hidden relative group">
-              <div className="absolute inset-0 bg-gradient-to-br from-red-600/10 to-pink-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/10 to-green-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-gray-400 mb-1">You Owe</p>
+                    <p className="text-sm text-gray-400 mb-1">Owed to You</p>
                     <motion.p 
                       initial={{ scale: 0.5, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      transition={{ delay: 0.6 }}
-                      className="text-2xl font-bold bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent"
+                      transition={{ delay: 0.5 }}
+                      className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-green-400 bg-clip-text text-transparent"
                     >
-                      ${totalOwe.toFixed(2)}
+                      ${totalOwed.toFixed(2)}
                     </motion.p>
                   </div>
                   <motion.div 
                     whileHover={{ rotate: 360 }}
                     transition={{ duration: 0.5 }}
-                    className="bg-gradient-to-br from-red-500 to-pink-700 p-3 rounded-xl shadow-lg"
+                    className="bg-gradient-to-br from-emerald-500 to-green-600 p-3 rounded-xl shadow-lg"
                   >
                     <TrendingDown className="w-6 h-6 text-white" />
+                  </motion.div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            whileHover={{ scale: 1.02, y: -2 }}
+            transition={{ type: "spring", stiffness: 300 }}
+          >
+            <Card className="bg-gray-800/80 backdrop-blur-lg shadow-xl border border-gray-700/50 overflow-hidden relative group">
+              <div className={`absolute inset-0 ${(totalOwed - totalOwe) >= 0 ? 'bg-gradient-to-br from-blue-600/10 to-cyan-600/10' : 'bg-gradient-to-br from-orange-600/10 to-red-600/10'} opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-400 mb-1">Net Balance</p>
+                    <motion.p 
+                      initial={{ scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ delay: 0.6 }}
+                      className={`text-2xl font-bold ${(totalOwed - totalOwe) >= 0 ? 'bg-gradient-to-r from-blue-400 to-cyan-400' : 'bg-gradient-to-r from-orange-400 to-red-400'} bg-clip-text text-transparent`}
+                    >
+                      ${(totalOwed - totalOwe).toFixed(2)}
+                    </motion.p>
+                  </div>
+                  <motion.div 
+                    whileHover={{ rotate: 360 }}
+                    transition={{ duration: 0.5 }}
+                    className={`${(totalOwed - totalOwe) >= 0 ? 'bg-gradient-to-br from-blue-500 to-cyan-600' : 'bg-gradient-to-br from-orange-500 to-red-600'} p-3 rounded-xl shadow-lg`}
+                  >
+                    <DollarSign className="w-6 h-6 text-white" />
                   </motion.div>
                 </div>
               </CardContent>
@@ -727,22 +739,22 @@ export default function ExpensesPage() {
               <CardContent className="p-6 relative z-10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-gray-400 mb-1">Net Balance</p>
+                    <p className="text-sm text-gray-400 mb-1">Total Expenses</p>
                     <motion.p 
                       initial={{ scale: 0.5, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ delay: 0.7 }}
-                      className={`text-2xl font-bold ${(totalOwed - totalOwe) >= 0 ? 'bg-gradient-to-r from-green-400 to-emerald-400' : 'bg-gradient-to-r from-red-400 to-pink-400'} bg-clip-text text-transparent`}
+                      className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent"
                     >
-                      ${(totalOwed - totalOwe).toFixed(2)}
+                      {expenses.length}
                     </motion.p>
                   </div>
                   <motion.div 
                     whileHover={{ rotate: 360 }}
                     transition={{ duration: 0.5 }}
-                    className="bg-gradient-to-br from-purple-500 to-indigo-700 p-3 rounded-xl shadow-lg"
+                    className="bg-gradient-to-br from-purple-500 to-indigo-600 p-3 rounded-xl shadow-lg"
                   >
-                    <Users className="w-6 h-6 text-white" />
+                    <Receipt className="w-6 h-6 text-white" />
                   </motion.div>
                 </div>
               </CardContent>
@@ -786,19 +798,19 @@ export default function ExpensesPage() {
             >
               <Label className="text-gray-300 font-medium">Category</Label>
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="bg-gray-700/50 border-gray-600 text-white focus:border-violet-500 focus:ring-violet-500/20">
-                  <SelectValue />
+                <SelectTrigger className="bg-gray-700/50 border-gray-600 text-gray-100 focus:border-violet-500 focus:ring-violet-500/20 [&>span]:text-gray-100">
+                  <SelectValue placeholder="Select category" className="text-gray-100" />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-800 border-gray-700">
-                  <SelectItem value="all">All Categories</SelectItem>
-                  <SelectItem value="food">🍽️ Food & Dining</SelectItem>
-                  <SelectItem value="transport">🚗 Transport</SelectItem>
-                  <SelectItem value="entertainment">🎬 Entertainment</SelectItem>
-                  <SelectItem value="shopping">🛒 Shopping</SelectItem>
-                  <SelectItem value="utilities">⚡ Utilities</SelectItem>
-                  <SelectItem value="travel">✈️ Travel</SelectItem>
-                  <SelectItem value="healthcare">🏥 Healthcare</SelectItem>
-                  <SelectItem value="education">📚 Education</SelectItem>
+                <SelectContent className="bg-gray-800 border-gray-700 text-gray-100">
+                  <SelectItem value="all" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">All Categories</SelectItem>
+                  <SelectItem value="food" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">🍽️ Food & Dining</SelectItem>
+                  <SelectItem value="transport" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">🚗 Transport</SelectItem>
+                  <SelectItem value="entertainment" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">🎬 Entertainment</SelectItem>
+                  <SelectItem value="shopping" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">🛒 Shopping</SelectItem>
+                  <SelectItem value="utilities" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">⚡ Utilities</SelectItem>
+                  <SelectItem value="travel" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">✈️ Travel</SelectItem>
+                  <SelectItem value="healthcare" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">🏥 Healthcare</SelectItem>
+                  <SelectItem value="education" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">📚 Education</SelectItem>
                 </SelectContent>
               </Select>
             </motion.div>
@@ -811,15 +823,15 @@ export default function ExpensesPage() {
             >
               <Label className="text-gray-300 font-medium">Time Period</Label>
               <Select value={timeFilter} onValueChange={setTimeFilter}>
-                <SelectTrigger className="bg-gray-700/50 border-gray-600 text-white focus:border-violet-500 focus:ring-violet-500/20">
-                  <SelectValue />
+                <SelectTrigger className="bg-gray-700/50 border-gray-600 text-gray-100 focus:border-violet-500 focus:ring-violet-500/20 [&>span]:text-gray-100">
+                  <SelectValue placeholder="Select time period" className="text-gray-100" />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-800 border-gray-700">
-                  <SelectItem value="recent">All Time</SelectItem>
-                  <SelectItem value="today">Today</SelectItem>
-                  <SelectItem value="this_week">This Week</SelectItem>
-                  <SelectItem value="this_month">This Month</SelectItem>
-                  <SelectItem value="last_month">Last Month</SelectItem>
+                <SelectContent className="bg-gray-800 border-gray-700 text-gray-100">
+                  <SelectItem value="recent" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">All Time</SelectItem>
+                  <SelectItem value="today" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">Today</SelectItem>
+                  <SelectItem value="this_week" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">This Week</SelectItem>
+                  <SelectItem value="this_month" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">This Month</SelectItem>
+                  <SelectItem value="last_month" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">Last Month</SelectItem>
                 </SelectContent>
               </Select>
             </motion.div>
@@ -832,18 +844,49 @@ export default function ExpensesPage() {
             >
               <Label className="text-gray-300 font-medium">Sort By</Label>
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="bg-gray-700/50 border-gray-600 text-white focus:border-violet-500 focus:ring-violet-500/20">
-                  <SelectValue />
+                <SelectTrigger className="bg-gray-700/50 border-gray-600 text-gray-100 focus:border-violet-500 focus:ring-violet-500/20 [&>span]:text-gray-100">
+                  <SelectValue placeholder="Select sort option" className="text-gray-100" />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-800 border-gray-700">
-                  <SelectItem value="date">Date</SelectItem>
-                  <SelectItem value="amount">Amount</SelectItem>
-                  <SelectItem value="category">Category</SelectItem>
+                <SelectContent className="bg-gray-800 border-gray-700 text-gray-100">
+                  <SelectItem value="date" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">Date</SelectItem>
+                  <SelectItem value="amount" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">Amount</SelectItem>
+                  <SelectItem value="category" className="text-gray-100 hover:bg-white hover:text-gray-900 focus:bg-white focus:text-gray-900">Category</SelectItem>
                 </SelectContent>
               </Select>
             </motion.div>
           </div>
         </motion.div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25 }}
+            className="flex justify-center items-center gap-2 mb-6"
+          >
+            <div className="text-sm text-gray-400 mr-4">
+              Showing {startIndex + 1}-{Math.min(endIndex, sortedExpenses.length)} of {sortedExpenses.length} expenses
+            </div>
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <motion.button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`w-10 h-10 rounded-lg font-medium transition-all duration-200 ${
+                    currentPage === page
+                      ? 'bg-blue-600 text-white shadow-lg'
+                      : 'bg-gray-700/50 text-gray-300 hover:bg-blue-800 hover:text-white'
+                  }`}
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  {page}
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         {/* Expenses List */}
         <motion.div
@@ -903,7 +946,7 @@ export default function ExpensesPage() {
               </Card>
             </motion.div>
           ) : (
-            sortedExpenses.map((expense, index) => (
+            paginatedExpenses.map((expense, index) => (
               <motion.div
                 key={expense.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -932,16 +975,16 @@ export default function ExpensesPage() {
                             {expense.description}
                           </motion.h3>
                           <div className="flex items-center gap-3 text-sm text-gray-400">
-                            <Badge className={`${getCategoryColor(expense.category)} transition-all duration-200 hover:scale-105`}>
+                            <Badge className={`${getCategoryColor(expense.category)} transition-all duration-200`}>
                               {expense.category}
                             </Badge>
                             {expense.subcategory && (
-                              <Badge variant="outline" className="bg-gray-700/50 text-gray-300 border-gray-600 hover:scale-105 transition-all duration-200">
+                              <Badge variant="outline" className="bg-gray-700/50 text-gray-300 border-gray-600 transition-all duration-200">
                                 {expense.subcategory}
                               </Badge>
                             )}
                             {expense.group_name && (
-                              <Badge variant="outline" className="bg-blue-900/50 text-blue-300 border-blue-700 hover:scale-105 transition-all duration-200">
+                              <Badge variant="outline" className="bg-blue-900/50 text-blue-300 border-blue-700 transition-all duration-200">
                                 📱 {expense.group_name}
                               </Badge>
                             )}
@@ -991,7 +1034,7 @@ export default function ExpensesPage() {
                         {/* Payment Status - only show if user has an amount to pay */}
                         {expense.user_amount > 0 && (
                           expense.paid ? (
-                            <Badge className="bg-green-900/50 text-green-300 border-green-700 hover:scale-105 transition-all duration-200">
+                            <Badge className="bg-green-100 text-green-800 border-green-200 hover:bg-green-800 hover:text-green-100 hover:border-green-600 transition-all duration-200">
                               ✓ Paid
                             </Badge>
                           ) : (
@@ -1021,7 +1064,7 @@ export default function ExpensesPage() {
                         )}
                         
                         {expense.user_amount === 0 && (
-                          <Badge className="bg-blue-900/50 text-blue-300 border-blue-700 hover:scale-105 transition-all duration-200">
+                          <Badge className="bg-blue-900/50 text-blue-300 border-blue-700 transition-all duration-200">
                             Creator
                           </Badge>
                         )}
@@ -1044,11 +1087,11 @@ export default function ExpensesPage() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: 0.2 }}
-                      className="mt-4 pt-4 border-t border-slate-200"
+                      className="mt-4 pt-4 border-t border-gray-600"
                     >
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm text-slate-600">Split with:</span>
+                          <span className="text-sm text-gray-300 font-medium">Split with:</span>
                           <motion.div 
                             className="flex -space-x-2"
                             initial={{ scale: 0.8 }}
@@ -1084,7 +1127,7 @@ export default function ExpensesPage() {
                           </motion.div>
                         </div>
                         
-                        <Badge variant="outline" className="text-xs hover:scale-105 transition-all duration-200">
+                        <Badge variant="outline" className="text-xs text-white border-purple-400 hover:bg-purple-500 hover:text-white hover:scale-105 transition-all duration-200">
                           {expense.created_by === userId ? 'You paid' : 'Split expense'}
                         </Badge>
                       </div>
@@ -1094,7 +1137,7 @@ export default function ExpensesPage() {
                         {expense.splits.map((split, idx) => (
                           <motion.div 
                             key={idx} 
-                            className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-slate-50 transition-all duration-200"
+                            className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-700/30 transition-all duration-200"
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: 0.5 + idx * 0.1 }}
@@ -1108,13 +1151,13 @@ export default function ExpensesPage() {
                                   </AvatarFallback>
                                 </Avatar>
                               </motion.div>
-                              <span className="text-slate-700 font-medium">{split.user_name}</span>
-                              <span className="text-slate-500">${split.amount.toFixed(2)}</span>
+                              <span className="text-gray-300 font-medium">{split.user_name}</span>
+                              <span className="text-gray-400">${split.amount.toFixed(2)}</span>
                             </div>
                             
                             <div className="flex items-center gap-2">
                               {split.paid ? (
-                                <Badge className="bg-green-100 text-green-800 border-green-200 text-xs hover:scale-105 transition-all duration-200">
+                                <Badge className="bg-green-100 text-green-800 border-green-200 text-xs hover:bg-green-800 hover:text-green-100 hover:border-green-600 transition-all duration-200">
                                   ✓ Paid
                                 </Badge>
                               ) : split.user_id === userId ? (
@@ -1129,7 +1172,7 @@ export default function ExpensesPage() {
                                   </Button>
                                 </motion.div>
                               ) : (
-                                <Badge variant="outline" className="text-xs text-amber-600 border-amber-200 hover:scale-105 transition-all duration-200">
+                                <Badge variant="outline" className="text-xs text-amber-600 border-amber-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all duration-200">
                                   Pending
                                 </Badge>
                               )}
