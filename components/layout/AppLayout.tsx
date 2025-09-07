@@ -91,10 +91,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-gray-900 flex">
-      {/* Sidebar */}
-      <div className="w-64 bg-gray-800 border-r border-gray-700 flex flex-col">
+      {/* Fixed Sidebar - Hidden on mobile, visible on desktop */}
+      <div className="hidden lg:flex fixed left-0 top-0 h-screen w-64 bg-gray-800 border-r border-gray-700 flex-col z-50 overflow-hidden">
         {/* Sidebar Header */}
-        <div className="p-4 border-b border-gray-700">
+        <div className="p-4 border-b border-gray-700 flex-shrink-0">
           <Link href="/dashboard" className="flex items-center space-x-3">
             <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">💰</span>
@@ -103,10 +103,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </Link>
         </div>
 
-
-
-        {/* Navigation Menu */}
-        <div className="flex-1 p-4 space-y-2">
+        {/* Navigation Menu - Scrollable area */}
+        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-gray-800">
+          <div className="p-4 space-y-2">
           <Link 
             href="/dashboard"
             className={`flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 ${
@@ -276,13 +275,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </>
           )}
 
-          <div className="pt-4 border-t border-gray-700">
-            <p className="text-gray-400 text-xs text-center px-3">Use AI Chat to split expenses and upload bills</p>
+            <div className="pt-4 border-t border-gray-700">
+              <p className="text-gray-400 text-xs text-center px-3">Use AI Chat to split expenses and upload bills</p>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Section - User Info and Sign Out */}
-        <div className="p-4 border-t border-gray-700 space-y-3">
+        {/* Bottom Section - User Info and Sign Out - Fixed at bottom */}
+        <div className="p-4 border-t border-gray-700 space-y-3 flex-shrink-0 bg-gray-800">
           {/* User Info */}
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
@@ -310,9 +310,93 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1">
+      {/* Main Content Area - with left margin on desktop, full width on mobile */}
+      <div className="flex-1 lg:ml-64">
+        {/* Mobile Header - only visible on mobile */}
+        <div className="lg:hidden bg-gray-800 border-b border-gray-700 p-4 sticky top-0 z-40">
+          <div className="flex items-center justify-between">
+            <Link href="/dashboard" className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-sm">💰</span>
+              </div>
+              <h1 className="text-xl font-semibold text-white">ExpenseAI</h1>
+            </Link>
+            
+            {/* Mobile Menu Button - You can add a hamburger menu here later */}
+            <button className="lg:hidden text-gray-400 hover:text-white">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        
         {children}
+        
+        {/* Mobile Bottom Navigation - only visible on mobile */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-gray-800 border-t border-gray-700 z-40">
+          <div className="grid grid-cols-5 py-2">
+            <Link 
+              href="/dashboard"
+              className={`flex flex-col items-center py-2 px-1 ${
+                pathname === '/dashboard' ? 'text-blue-400' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z" />
+              </svg>
+              <span className="text-xs mt-1">Home</span>
+            </Link>
+            
+            <Link 
+              href="/chat"
+              className={`flex flex-col items-center py-2 px-1 ${
+                pathname === '/chat' ? 'text-blue-400' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+              <span className="text-xs mt-1">Chat</span>
+            </Link>
+            
+            <Link 
+              href="/expenses"
+              className={`flex flex-col items-center py-2 px-1 ${
+                pathname === '/expenses' || pathname.startsWith('/expenses/') ? 'text-blue-400' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              <span className="text-xs mt-1">Bills</span>
+            </Link>
+            
+            <Link 
+              href="/friends"
+              className={`flex flex-col items-center py-2 px-1 ${
+                pathname === '/friends' ? 'text-blue-400' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
+              </svg>
+              <span className="text-xs mt-1">Friends</span>
+            </Link>
+            
+            <Link 
+              href="/notifications"
+              className={`flex flex-col items-center py-2 px-1 ${
+                pathname === '/notifications' ? 'text-blue-400' : 'text-gray-400'
+              }`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-5 5v-5zM9 17l-5 5h5v-5z" />
+              </svg>
+              <span className="text-xs mt-1">Balance</span>
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -107,3 +107,42 @@ body {
 .square-reveal {
   animation: squareReveal 0.8s ease-out forwards;
 }
+
+/* Custom Scrollbar Styles for Sidebar */
+.scrollbar-thin {
+  scrollbar-width: thin;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #374151; /* gray-700 */
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #6b7280; /* gray-500 */
+  border-radius: 3px;
+  transition: background-color 0.2s ease;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af; /* gray-400 */
+}
+
+.scrollbar-thumb-gray-600::-webkit-scrollbar-thumb {
+  background: #4b5563; /* gray-600 */
+}
+
+.scrollbar-track-gray-800::-webkit-scrollbar-track {
+  background: #1f2937; /* gray-800 */
+}
+
+/* Mobile content padding to account for bottom navigation */
+@media (max-width: 1023px) {
+  .mobile-content {
+    padding-bottom: 80px; /* Space for mobile bottom navigation */
+  }
+}
