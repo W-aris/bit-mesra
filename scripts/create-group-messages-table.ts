@@ -4,7 +4,7 @@ import { config } from 'dotenv';
 config({ path: '.env.local' });
 
 async function createGroupMessagesTables() {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = new Pool({ connectionString: process.env.NEON_DATABASE_URL });
   
   try {
     console.log('Creating group messages table...');

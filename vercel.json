@@ -12,8 +12,8 @@
     }
   },
   "env": {
-    "DATABASE_URL": "@database_url",
-    "NEON_DATABASE_URL": "@neon_database_url",
+    "NEON_DATABASE_URL": "@NEON_DATABASE_URL",
+    "NEON_NEON_DATABASE_URL": "@neon_NEON_DATABASE_URL",
     "GEMINI_API_KEY": "@gemini_api_key",
     "GEMINI_API_KEY_2": "@gemini_api_key_2",
     "GEMINI_API_KEY_3": "@gemini_api_key_3",

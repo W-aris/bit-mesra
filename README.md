@@ -43,7 +43,7 @@ An intelligent expense splitting application using MCP (Model Context Protocol),
 
 ```env
 # Neon Database
-DATABASE_URL=postgresql://username:password@ep-xxx-xxx.aws.neon.tech/dbname?sslmode=require
+NEON_DATABASE_URL=postgresql://username:password@ep-xxx-xxx.aws.neon.tech/dbname?sslmode=require
 
 # Application
 NODE_ENV=development

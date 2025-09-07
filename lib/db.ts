@@ -8,10 +8,10 @@ config({ path: '.env.local' });
 neonConfig.webSocketConstructor = undefined;
 
 // Database configuration for Neon
-const databaseUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+const databaseUrl = process.env.NEON_DATABASE_URL || process.env.NEON_NEON_DATABASE_URL;
 
 if (!databaseUrl) {
-  throw new Error('DATABASE_URL or NEON_DATABASE_URL environment variable is required');
+  throw new Error('NEON_DATABASE_URL or NEON_NEON_DATABASE_URL environment variable is required');
 }
 
 const pool = new Pool({ connectionString: databaseUrl });
