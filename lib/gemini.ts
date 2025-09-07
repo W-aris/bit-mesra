@@ -137,18 +137,17 @@ Classify the message into one of these categories and extract relevant informati
    - Format: expense splitting request
    
    CRITICAL USER INCLUSION RULES:
-   - "me", "myself", "I" always refer to current user (${userContext.userName})
-   - "split between X and Y" = ONLY X and Y are included (current user NOT included)
-   - "split with X and Y" = current user + X + Y are included
-   - "split between me and X" = current user + X are included
-   - "split $500 between 2 people" = find 2 people from friends list (current user NOT included)
-   - "split among us 3" or "split between us" = current user IS included
+   - Include the current user (${userContext.userName}) ONLY if the message explicitly mentions "me", "myself", "I", or equivalent references to the speaker.
+   - Do not include the current user if no such mention is present.
+   - "split between X and Y" = ONLY X and Y are included (current user NOT included unless mentioned)
+   - "split $500 between 2 people" = find 2 people from friends list (current user NOT included unless mentioned)
+   - ANY explicit mention of "me", "I", "myself" = current user MUST be included
    
    PERCENTAGE SPLITS: If message contains percentages like "John (30%)", "Mary (25%)", "rest on me"
    - Extract EXACT percentages mentioned
    - Do NOT convert to equal splits when percentages are specified
-   - Validate that percentages add up to 100% or less
-   - If percentages exceed 100%, flag as error
+   - Use 5% tolerance for percentage validation (95-105% is acceptable)
+   - If percentages exceed 105%, flag as error
 
 2. ANALYTICS: User wants spending analytics/insights
    - Extract: timeframe (this month, last month, etc.), category, subcategory, friend
@@ -180,7 +179,7 @@ Respond with a JSON object in this exact format:
   "data": {
     // Relevant extracted data based on type
     // For expense_split: {"description": "", "amount": number, "friends": [], "category": "", "includeCurrentUser": boolean}
-    //   * includeCurrentUser: true only if user says "with X" or "between me and X" or "among us"
+    //   * includeCurrentUser: true ONLY if user mentions "me", "I", "myself" explicitly
     //   * friends: array of friend names to include (excluding current user)
     // For analytics: {"timeframe": "", "type": "", "category": "", "subcategory": "", "friend": ""}
     // For expense_history: {"timeframe": "", "category": "", "friend": "", "limit": number, "type": "top_expenses|recent|all"}
@@ -188,21 +187,23 @@ Respond with a JSON object in this exact format:
   },
   "needsConfirmation": false,
   "message": "brief acknowledgment that you understand the request - DO NOT provide the actual data",
-  "error": "error message if validation fails (e.g., percentages > 100%, amounts > total, etc.)"
+  "error": "error message if validation fails (e.g., percentages > 105%, amounts > total, etc.)"
 }
 
-CRITICAL VALIDATION RULES:
-- If percentages are mentioned and they add up to more than 100%, set error field
+CRITICAL VALIDATION RULES (5% tolerance):
+- If percentages are mentioned and they add up to more than 105%, set error field
+- If percentages are less than 95%, warn but don't error (may be partial specification)
 - If individual amounts are mentioned and they exceed the total, set error field
 - If "split between X people" but fewer than X friends are identified, set error field
 - The message field should ONLY acknowledge the request, never provide actual data
 
 Examples of user inclusion logic:
 - "split $100 between John and Mary" → includeCurrentUser: false, friends: ["John", "Mary"]
-- "split $100 with John and Mary" → includeCurrentUser: true, friends: ["John", "Mary"]
 - "split $100 between me and John" → includeCurrentUser: true, friends: ["John"]
+- "I want to split $100 with John" → includeCurrentUser: true, friends: ["John"]
+- "split $100 with John" → includeCurrentUser: false, friends: ["John"]
+- "me and John split $100" → includeCurrentUser: true, friends: ["John"]
 - "split $100 between 2 people" → includeCurrentUser: false, friends: [first 2 available friends]
-- "split among us 3" → includeCurrentUser: true, friends: [first 2 available friends]
 
 CATEGORY AND SUBCATEGORY MAPPING:
 - "F1", "formula 1", "race" → category: "Entertainment", subcategory: "F1"
@@ -255,7 +256,7 @@ CATEGORY AND SUBCATEGORY MAPPING:
     }
   }
 
-  // Enhanced percentage parser with better validation
+  // Enhanced percentage parser with 5% tolerance and better "me" handling
   private parsePercentages(
     message: string, 
     friends: Friend[], 
@@ -264,8 +265,8 @@ CATEGORY AND SUBCATEGORY MAPPING:
     includeCurrentUser: boolean = true
   ): ExpenseSplit | null {
     try {
-      // Better regex to extract names with percentages
-      const percentagePattern = /(?:^|[^a-zA-Z])([a-zA-Z]+(?:\s+[a-zA-Z]+)*)\s*\((\d+(?:\.\d+)?)%\)/gi;
+      // Better regex to extract names with percentages, including "me"
+      const percentagePattern = /(?:^|[^a-zA-Z])(me|myself|I|[a-zA-Z]+(?:\s+[a-zA-Z]+)*)\s*\((\d+(?:\.\d+)?)%\)/gi;
       const matches = [...message.matchAll(percentagePattern)];
       
       console.log('Percentage matches found:', matches.map(m => ({ name: m[1].trim(), percentage: m[2] })));
@@ -298,11 +299,33 @@ CATEGORY AND SUBCATEGORY MAPPING:
         console.log(`Looking for participant with namepart: "${namepart}"`);
         console.log('Available participants:', availableParticipants.map(p => p.name));
         
-        // Find the best match
+        // Handle "me", "myself", "I" references
+        if (['me', 'myself', 'i'].includes(namepart)) {
+          if (includeCurrentUser) {
+            const existingUserSplit = splits.find(s => s.userId === currentUser.id);
+            if (!existingUserSplit) {
+              const amount = Math.round((totalAmount * percentage / 100) * 100) / 100;
+              splits.push({
+                userId: currentUser.id,
+                userName: currentUser.name,
+                amount: amount,
+                percentage: percentage
+              });
+              totalPercentage += percentage;
+              console.log(`Added current user split: ${currentUser.name} gets ${percentage}% = $${amount}`);
+              continue;
+            }
+          }
+        }
+        
+        // Find the best match for other names
         let bestMatch = null;
         let bestScore = 0;
         
         for (const participant of availableParticipants) {
+          // Skip current user if already handled above
+          if (participant.id === currentUser.id) continue;
+          
           const normalizedParticipantName = participant.name.toLowerCase().replace(/\s+/g, ' ').trim();
           const normalizedNamepart = namepart.replace(/\s+/g, ' ').trim();
           
@@ -380,23 +403,33 @@ CATEGORY AND SUBCATEGORY MAPPING:
       
       console.log('Final splits before validation:', splits);
       
-      // Enhanced validation
+      // Enhanced validation with 5% tolerance
       if (splits.length === 0) {
         console.log('No splits found, returning null');
         return null;
       }
       
-      const totalSplitAmount = splits.reduce((sum, split) => sum + split.amount, 0);
+      let totalSplitAmount = splits.reduce((sum, split) => sum + split.amount, 0);
       const totalSplitPercentage = splits.reduce((sum, split) => sum + split.percentage, 0);
       
       console.log(`Validation: totalSplitAmount=${totalSplitAmount}, expected=${totalAmount}, totalSplitPercentage=${totalSplitPercentage}`);
       
-      // Check for invalid scenarios
+      // Adjust for rounding errors to make sum exact
+      const roundingDiff = totalAmount - totalSplitAmount;
+      if (Math.abs(roundingDiff) > 0 && splits.length > 0) {
+        // Add the difference to the largest split (round up adjustment)
+        splits.sort((a, b) => b.amount - a.amount); // Sort descending by amount
+        splits[0].amount = Math.round((splits[0].amount + roundingDiff) * 100) / 100;
+        totalSplitAmount = totalAmount; // Now it matches
+        console.log(`Adjusted for rounding: added $${roundingDiff.toFixed(2)} to ${splits[0].userName}`);
+      }
+      
+      // Check for invalid scenarios with 5% tolerance
       let errorMessage = '';
       
-      // Check if percentages exceed 100%
-      if (totalSplitPercentage > 100.1) {
-        errorMessage = `Percentages add up to ${totalSplitPercentage.toFixed(1)}%, which exceeds 100%. Please adjust the percentages.`;
+      // Check if percentages exceed 105% (5% tolerance)
+      if (totalSplitPercentage > 105.0) {
+        errorMessage = `Percentages add up to ${totalSplitPercentage.toFixed(1)}%, which exceeds the 5% tolerance limit (105%). Please adjust the percentages.`;
       }
       
       // Check if any individual amount exceeds total
@@ -406,9 +439,15 @@ CATEGORY AND SUBCATEGORY MAPPING:
         errorMessage = `${offendingSplit?.userName}'s amount ($${maxIndividualAmount}) exceeds the total amount ($${totalAmount}).`;
       }
       
-      // Check if total split amount significantly differs from expected (allowing small rounding)
-      if (Math.abs(totalSplitAmount - totalAmount) > 0.02) {
-        errorMessage = `Split amounts total $${totalSplitAmount.toFixed(2)} but expense is $${totalAmount.toFixed(2)}. Please check the amounts.`;
+      // Check if total split amount significantly differs from expected (allowing 5% tolerance)
+      const tolerance = totalAmount * 0.05; // 5% tolerance
+      if (Math.abs(totalSplitAmount - totalAmount) > Math.max(tolerance, 0.02)) {
+        errorMessage = `Split amounts total $${totalSplitAmount.toFixed(2)} but expense is $${totalAmount.toFixed(2)}. This exceeds the 5% tolerance range.`;
+      }
+      
+      // Warn if percentages are less than 95% but don't error
+      if (totalSplitPercentage < 95.0 && totalSplitPercentage > 0) {
+        console.warn(`Percentages only add up to ${totalSplitPercentage.toFixed(1)}%. This might be a partial specification.`);
       }
       
       if (errorMessage) {
@@ -429,7 +468,7 @@ CATEGORY AND SUBCATEGORY MAPPING:
         totalAmount: totalAmount,
         currency: 'USD',
         splits: splits,
-        reasoning: `Split based on specified percentages: ${splits.map(s => `${s.userName} pays ${s.percentage}% = $${s.amount}`).join(', ')}`
+        reasoning: `Split based on specified percentages with 5% tolerance: ${splits.map(s => `${s.userName} pays ${s.percentage}% = $${s.amount}`).join(', ')}`
       };
       
     } catch (error) {
@@ -484,20 +523,22 @@ ${includeCurrentUser ? `Current User: ${currentUser.name} (ID: ${currentUser.id}
 Participants to include in the split:
 ${allParticipants.map((p, i) => `${i + 1}. ${p.name} (ID: ${p.id})`).join('\n')}
 
-CRITICAL VALIDATION RULES:
+CRITICAL VALIDATION RULES (5% Tolerance):
 1. ONLY include the participants listed above in the splits array
 2. If specific amounts/percentages are mentioned, validate they don't exceed the total
-3. If percentages are specified, ensure they add up to 100% or less
+3. If percentages are specified, ensure they add up to 95-105% (5% tolerance)
 4. Each participant's amount must not exceed the total amount
 5. If validation fails, set error field with clear explanation
+6. Handle "me", "myself", "I" references properly when parsing percentages
 
 Instructions:
 1. If total amount is not provided, estimate a reasonable amount based on the description
 2. If category is not provided, categorize the expense appropriately
 3. Use subcategories when appropriate (e.g., "F1" under "Entertainment", "Pizza" under "Food")
-4. If specific percentages are mentioned, use those exact percentages and validate them
+4. If specific percentages are mentioned, use those exact percentages and validate them with 5% tolerance
 5. Calculate amounts using: amount = totalAmount × (percentage ÷ 100)
 6. Validate all calculations and flag errors if amounts/percentages are invalid
+7. Ensure the sum of all split amounts exactly equals the total amount by adjusting for rounding (round to nearest cent and add any difference to the largest share)
 
 Category Guidelines:
 - Entertainment: Movies, F1, Sports, Concerts, etc.
@@ -528,14 +569,15 @@ Respond with a JSON object in this EXACT format (no additional text before or af
       "percentage": 0.00
     }
   ],
-  "reasoning": "explanation of splitting logic",
-  "error": "error message if validation fails, null otherwise"
+  "reasoning": "explanation of splitting logic with 5% tolerance applied",
+  "error": "error message if validation fails outside 5% tolerance, null otherwise"
 }
 
-VALIDATION EXAMPLES:
-- If asked to split $100 with John (60%) and Mary (50%): error = "Percentages add up to 110%, exceeding 100%"
+VALIDATION EXAMPLES (5% Tolerance):
+- If asked to split $100 with John (60%) and Mary (50%): error = "Percentages add up to 110%, exceeding 5% tolerance (105%)"
+- If asked to split $100 with John (45%) and Mary (45%): no error (90% within 95-105% range)
 - If asked to split $100 with John getting $150: error = "John's amount ($150) exceeds total amount ($100)"
-- If percentages/amounts are valid: error = null
+- If percentages/amounts are within 5% tolerance: error = null
 `;
 
     try {
@@ -607,6 +649,18 @@ VALIDATION EXAMPLES:
           });
         }
       }
+
+      // Adjust for rounding errors to make sum exact if not already
+      if (parsedResponse.totalAmount) {
+        let totalSplitAmount = parsedResponse.splits.reduce((sum: number, split: any) => sum + split.amount, 0);
+        const roundingDiff = parsedResponse.totalAmount - totalSplitAmount;
+        if (Math.abs(roundingDiff) > 0 && parsedResponse.splits.length > 0) {
+          // Add the difference to the largest split (round up adjustment)
+          parsedResponse.splits.sort((a: any, b: any) => b.amount - a.amount); // Sort descending by amount
+          parsedResponse.splits[0].amount = Math.round((parsedResponse.splits[0].amount + roundingDiff) * 100) / 100;
+          console.log(`Adjusted for rounding in splitExpense: added $${roundingDiff.toFixed(2)} to ${parsedResponse.splits[0].userName}`);
+        }
+      }
       
       return parsedResponse as ExpenseSplit;
       
@@ -629,7 +683,7 @@ VALIDATION EXAMPLES:
           amount: Math.round(equalAmount * 100) / 100,
           percentage: Math.round(equalPercentage * 100) / 100
         })),
-        reasoning: 'Equal split applied due to AI processing error',
+        reasoning: 'Equal split applied due to AI processing error with 5% tolerance',
         error: `Processing error: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
     }
