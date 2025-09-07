@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface User {
   id: string;
@@ -651,7 +651,7 @@ Try it now! What expense would you like to split?`,
                     ref={inputRef}
                     value={inputValue}
                     onChange={handleInputChange}
-                    placeholder="Message ExpenseAI..."
+                    placeholder="Message spendsavvy..."
                     className="w-full bg-transparent text-white placeholder-gray-400 resize-none border-0 focus:outline-none focus:ring-0 py-3 px-0 text-base leading-6"
                     rows={1}
                     disabled={isTyping}

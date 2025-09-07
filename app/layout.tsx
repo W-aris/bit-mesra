@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ExpenseAI - Smart Bill Splitting & Expense Management",
+  title: "spendsavvy - Smart Bill Splitting & Expense Management",
   description:
     "AI-powered expense tracking and bill splitting made simple. Track spending, split bills with friends, and get intelligent financial insights.",
   keywords:

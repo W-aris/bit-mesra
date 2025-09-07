@@ -203,7 +203,7 @@ function generateEmailTemplate(
         </div>
         
         <div class="footer">
-          <p style="margin: 0;">ExpenseAI - Child Safety & Spending Monitor</p>
+          <p style="margin: 0;">spendsavvy - Child Safety & Spending Monitor</p>
           <p style="margin: 8px 0 0 0; font-size: 12px;">
             This is an automated notification. Please do not reply to this email.
           </p>

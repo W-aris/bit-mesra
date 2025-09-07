@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { sendEmailNotification } from '@/lib/notifications';
 import { testEmailConfiguration } from '@/lib/email-service';
+import { sendEmailNotification } from '@/lib/notifications';
 import { sendTwilioSMS, testTwilioConfiguration } from '@/lib/sms-service';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
@@ -170,7 +170,7 @@ export async function GET() {
         configured: emailConfigValid,
         service: process.env.EMAIL_SERVICE || 'not configured',
         user: process.env.EMAIL_USER ? 'configured' : 'not configured',
-        from: process.env.EMAIL_FROM || 'noreply@expenseai.com'
+        from: process.env.EMAIL_FROM || 'noreply@spendsavvy.com'
       },
       sms: {
         configured: smsConfigValid,

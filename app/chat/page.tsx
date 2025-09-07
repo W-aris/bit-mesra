@@ -1333,7 +1333,7 @@ Try it now! What expense would you like to split?`,
                     ref={inputRef}
                     value={inputValue}
                     onChange={handleInputChange}
-                    placeholder="Message ExpenseAI..."
+                    placeholder="Message spendsavvy..."
                     className="w-full bg-transparent text-white placeholder-gray-400 resize-none border-0 focus:outline-none focus:ring-0 py-2 px-0 text-base leading-6"
                     style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif' }}
                     rows={1}

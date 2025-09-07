@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -97,9 +98,15 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <div className="p-4 border-b border-gray-700 flex-shrink-0">
           <Link href="/dashboard" className="flex items-center space-x-3">
             <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">💰</span>
+              <Image 
+                src="/spendsavvy_logo.png" 
+                alt="spendsavvy logo" 
+                width={24} 
+                height={24}
+                className="rounded"
+              />
             </div>
-            <h1 className="text-xl font-semibold text-white">ExpenseAI</h1>
+            <h1 className="text-xl font-semibold text-white">spendsavvy</h1>
           </Link>
         </div>
 
@@ -306,7 +313,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <span className="text-sm">Sign Out</span>
           </button>
           
-          <p className="text-gray-400 text-xs text-center pt-2">v1.0.0 - ExpenseAI</p>
+          <p className="text-gray-400 text-xs text-center pt-2">v1.0.0 - spendsavvy</p>
         </div>
       </div>
 
@@ -317,9 +324,15 @@ export default function AppLayout({ children }: AppLayoutProps) {
           <div className="flex items-center justify-between">
             <Link href="/dashboard" className="flex items-center space-x-3">
               <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">💰</span>
+                <Image 
+                  src="/spendsavvy_logo.png" 
+                  alt="spendsavvy logo" 
+                  width={24} 
+                  height={24}
+                  className="rounded"
+                />
               </div>
-              <h1 className="text-xl font-semibold text-white">ExpenseAI</h1>
+              <h1 className="text-xl font-semibold text-white">spendsavvy</h1>
             </Link>
             
             {/* Mobile Menu Button - You can add a hamburger menu here later */}

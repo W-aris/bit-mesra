@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface User {
   id: string;
@@ -573,9 +574,15 @@ Try it now! What expense would you like to split?`,
         <div className="p-4 border-b border-gray-700">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">💰</span>
+              <Image 
+                src="/spendsavvy_logo.svg" 
+                alt="spendsavvy logo" 
+                width={24} 
+                height={24}
+                className="rounded"
+              />
             </div>
-            <h1 className="text-xl font-semibold text-white">ExpenseAI</h1>
+            <h1 className="text-xl font-semibold text-white">spendsavvy</h1>
           </div>
         </div>
 
@@ -821,7 +828,7 @@ Try it now! What expense would you like to split?`,
                         ref={inputRef}
                         value={inputValue}
                         onChange={handleInputChange}
-                        placeholder="Message ExpenseAI..."
+                        placeholder="Message spendsavvy..."
                         className="w-full bg-transparent text-white placeholder-gray-400 resize-none border-0 focus:outline-none focus:ring-0 py-3 px-0 text-base leading-6"
                         rows={1}
                         disabled={isTyping}

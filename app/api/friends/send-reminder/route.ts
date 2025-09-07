@@ -477,7 +477,7 @@ const createEmailTemplate = (
             </div>
             
             <div class="footer-message">
-                <strong>💡 Pro tip:</strong> Keep track of your shared expenses easily with ExpenseAI! 
+                <strong>💡 Pro tip:</strong> Keep track of your shared expenses easily with spendsavvy! 
                 This email was sent through our automated reminder system to help friends stay on top of their shared costs.
             </div>
             
@@ -488,8 +488,8 @@ const createEmailTemplate = (
         </div>
         
         <div class="footer">
-            <div class="brand">ExpenseAI</div>
-            <div>This reminder was sent by ${fromUserName} (${fromUserEmail}) through ExpenseAI</div>
+            <div class="brand">spendsavvy</div>
+            <div>This reminder was sent by ${fromUserName} (${fromUserEmail}) through spendsavvy</div>
             <div style="margin-top: 12px; font-size: 12px;">
                 Reply directly to this email to contact ${fromUserName}
             </div>
@@ -624,8 +624,8 @@ export async function POST(request: NextRequest) {
     // Email options
     const mailOptions = {
       from: {
-        name: `${fromUser.name} (via ExpenseAI)`,
-        address: process.env.EMAIL_USER || 'noreply@expenseai.com'
+        name: `${fromUser.name} (via spendsavvy)`,
+        address: process.env.EMAIL_USER || 'noreply@spendsavvy.com'
       },
       replyTo: {
         name: fromUser.name,
@@ -654,7 +654,7 @@ When you're ready to settle up, you can reach out to ${fromUser.name} at ${fromU
 Thanks for keeping track of shared expenses!
 
 Best regards,
-ExpenseAI Team
+spendsavvy Team
       `.trim()
     };
 

@@ -31,7 +31,7 @@ export async function sendActualEmail(
     // Email options matching the working reminder format
     const mailOptions = {
       from: {
-        name: 'ExpenseAI Safety Monitor',
+        name: 'spendsavvy Safety Monitor',
         address: process.env.EMAIL_USER
       },
       to: to,

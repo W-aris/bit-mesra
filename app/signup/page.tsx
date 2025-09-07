@@ -106,7 +106,7 @@ export default function SignUpPage() {
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
 
-        toast.success("Account created successfully! Welcome to ExpenseAI.");
+        toast.success("Account created successfully! Welcome to spendsavvy.");
         router.push("/dashboard");
       } else {
         console.error('Signup failed:', data);

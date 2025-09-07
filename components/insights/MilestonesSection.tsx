@@ -44,7 +44,7 @@ const milestoneColors = {
 const defaultMilestones: Milestone[] = [
   {
     title: 'First Steps',
-    description: 'Welcome to ExpenseAI! Start tracking your expenses.',
+    description: 'Welcome to spendsavvy! Start tracking your expenses.',
     achieved: true,
     type: 'activity'
   },
@@ -260,7 +260,7 @@ export default function MilestonesSection({ milestones, isLoading }: MilestonesS
           >
             <p className="text-xs text-gray-400">
               Milestones celebrate your progress and encourage healthy spending habits. 
-              Keep using ExpenseAI to unlock more achievements!
+              Keep using spendsavvy to unlock more achievements!
             </p>
           </motion.div>
         </CardContent>
