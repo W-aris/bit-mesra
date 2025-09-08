@@ -106,7 +106,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 className="rounded"
               />
             </div>
-            <h1 className="text-xl font-semibold text-white">spendsavvy</h1>
+            <h1 className="text-xl font-semibold text-white">SpendSavvy</h1>
           </Link>
         </div>
 
